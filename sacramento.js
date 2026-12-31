@@ -54,11 +54,11 @@ void main(){
     float height=vUV.y;
     float x=N.x+.07*V.x;
     if(abs(vP.y)>.44999) discard;
-    float strips=.18*studio(R)+.14*beam(x-.5,.11)+.23*beam(x+.82,.055);
+    float strips=.14*studio(R)+.14*beam(x-.5,.11)+.18*beam(x+.82,.055);
     float flare=beam(x+.08,.031)+.62*beam(x-.68,.027)+.63*beam(x+.86,.015);
     float lower=beam(height-.06,.38);
-    rgb=mix(vec3(.29,.31,.54),vec3(.54,.52,.78),lower*.89+.12*height);
-    rgb+=mix(ice,blush,.56+.4*x)*(strips+.37*flare+.42*fres+.58*flare*lower);
+    rgb=mix(vec3(.265,.282,.47),vec3(.51,.49,.72),lower*.89+.12*height);
+    rgb+=mix(ice,blush,.56+.4*x)*(strips+.195*flare+.41*fres+.35*flare*lower);
     rgb+=.14*ice*beam(x-.29,.14)*height;
     rgb+=.16*lilac*beam(height-.99,.16);
     opacity=.8+.16*min(1.,flare+fres);
@@ -66,36 +66,36 @@ void main(){
     float radius=length(vP.xz);
     float x=screen.x;
     float band=sin(x*24.+.51)*.5+.5;
-    rgb=vec3(.33,.36,.59)+vec3(.126,.095,.14)*band;
-    rgb+=.11*ice*beam(vP.z+.35*vP.x-1.6,1.24);
-    rgb+=.08*blush*beam(vP.x+vP.z*.35+2.,1.7);
+    rgb=vec3(.31,.322,.51)+vec3(.092,.078,.102)*band;
+    rgb+=.055*ice*beam(vP.z+.35*vP.x-1.6,1.24);
+    rgb+=.05*blush*beam(vP.x+vP.z*.35+2.,1.7);
     if(mirrorPass<.5){
-      vec4 im=textureLod(reflected,screen,1.25);
+      vec4 im=textureLod(reflected,screen,1.85);
       vec4 soft=textureLod(reflected,screen,3.);
-      rgb+=.32*im.rgb+.24*soft.rgb;
+      rgb+=.125*im.rgb+.071*soft.rgb;
     }
-    rgb+=lilac*(.14*beam(6.84-radius,.18)+.075*beam(radius-6.,1.4));
-    rgb+=ice*.06*shine;
-    opacity=.82;
+    rgb+=lilac*(.21*beam(6.84-radius,.106)+.044*beam(radius-6.,1.4));
+    rgb+=ice*.03*shine;
+    opacity=.86;
   } else if(role==2){ // Thin laminations and rim
     float f=studio(R)+.33*fres;
     float radius=length(vP.xz);
     float glint=beam(N.x+.08,.044)+.58*beam(N.x-.7,.04)+beam(N.x+.82,.044);
     if(y<-.9){
-      rgb=vec3(.59,.6,.86)+lilac*(.22*f+.43*glint);
-      opacity=.52;
+      rgb=vec3(.53,.55,.78)+lilac*(.20*f+.3*glint);
+      opacity=.46;
     } else {
-      rgb=vec3(.65,.69,.96)+mix(ice,blush,.54)*(.24*f+.33*glint);
-      opacity=.62;
+      rgb=vec3(.58,.62,.85)+mix(ice,blush,.54)*(.21*f+.29*glint);
+      opacity=.42;
     }
     if(abs(vP.y)<.042 && radius<6.84 && abs(N.y)>.5) discard;
   } else if(role==3){ // Subtle lower lip
     rgb=vec3(.67,.68,.92)+shine*.2*ice;
-    opacity=.22;
+    opacity=.12;
   } else if(role==4){ // River
-    rgb=vec3(.35,.55,.8)+.11*ice*shine;
-    if(mirrorPass<.5)rgb+=.51*textureLod(reflected,screen,.85).rgb;
-    opacity=.44;
+    rgb=vec3(.33,.46,.7)+.075*ice*shine;
+    if(mirrorPass<.5)rgb+=.17*textureLod(reflected,screen,1.6).rgb;
+    opacity=.39;
   } else if(role==5){ // Towers, light held in the corners, clear in the centre
     float top=vUV.y;
     float strip=beam(vUV.x-.15-.23*N.x,.13)+.6*beam(vUV.x-.86,.063);
@@ -104,9 +104,9 @@ void main(){
     float edge=max(beam(border.x,.026),beam(border.y,.01));
     float cut=max(beam(border.x,.10),beam(border.y,.04));
     float inner=beam(top-.17,.22)*(.4+.6*strip);
-    rgb=mix(vec3(.32,.40,.67),vec3(.55,.45,.74),phase);
-    rgb+=hue*(.11*top+.08*faceLight+.54*veil+.21*cut);
-    rgb+=mix(ice,blush,phase)*(.19*inner+.33*edge);
+    rgb=mix(vec3(.34,.355,.58),vec3(.51,.428,.668),phase);
+    rgb+=hue*(.078*top+.073*faceLight+.44*veil+.20*cut);
+    rgb+=mix(ice,blush,phase)*(.13*inner+.335*edge);
     rgb+=blush*.18*beam(1.-top,.10)*strip;
     opacity=clamp(.51+.24*veil+.22*cut+.12*edge,.4,.95);
   } else if(role==6){ // Roof planes
@@ -115,24 +115,24 @@ void main(){
     opacity=.49+.22*edge;
   } else if(role==7){ // Fine mullions
     rgb=mix(ice,lilac,.55);
-    opacity=.10+.07*fres;
+    opacity=.048+.04*fres;
   } else if(role==8){ // Existing window panes
     float lit=.5+.5*sin(5.1*vCentre.x+3.1*vCentre.z+11.*y);
     rgb=mix(vec3(1.,.76,.63),vec3(1.,.89,.84),lit);
-    opacity=.055+.32*pow(lit,3.)+.053*beam(y-.5,.6);
+    opacity=.037+.20*pow(lit,3.)+.046*beam(y-.5,.6);
   } else if(role==9){ // Bridge
     float e=beam(min(border.x,border.y),.12);
     float rail=.5+.5*cos(vCentre.x*1.23+vCentre.z*.37);
-    rgb=vec3(.68,.61,.86)+(.25*e+.165*shine+.17*fres+.11*N.y)*lilac;
-    rgb+=blush*(.12*rail+.06*beam(y-2.8,.4));
+    rgb=vec3(.653,.59,.816)+(.244*e+.118*shine+.14*fres+.089*N.y)*lilac;
+    rgb+=blush*(.105*rail+.045*beam(y-2.8,.4));
     opacity=.69+.16*e;
   } else if(role==10){ // Carved Capitol
     float edge=beam(min(border.x,border.y),.055);
-    rgb=vec3(.56,.55,.79)+lilac*(.145*shine+.23*edge+.26*fres+.13*N.y);
-    rgb+=blush*.11*beam(y-.32,.43);
+    rgb=vec3(.53,.51,.729)+lilac*(.142*shine+.23*edge+.21*fres+.105*N.y);
+    rgb+=blush*.073*beam(y-.32,.43);
     opacity=.64+.14*edge;
   } else if(role==11){ // Dome, columns and trees
-    rgb=mix(vec3(.55,.57,.78),vec3(.75,.74,.94),.5+.5*N.y);
+    rgb=mix(vec3(.49,.51,.71),vec3(.7,.68,.87),.5+.5*N.y);
     rgb+=vec3(.33,.3,.37)*fres+.17*shine*lilac+.11*ice*beam(R.x+.5,.18);
     opacity=.5+.4*fres;
   } else {
@@ -153,10 +153,10 @@ void main(){
   vec4 haze=textureLod(frame,tex,3.9+spread);
   vec4 air=textureLod(frame,tex,5.7+spread);
   // Bloom is proportional to brightness, leaving the glass centres clear.
-  vec3 glow=.36*max(nearLight.rgb-.61*nearLight.a,0.)
-           +.45*max(haze.rgb-.49*haze.a,0.)
-           +.26*max(air.rgb-.39*air.a,0.);
-  glow+=.085*(haze.rgb+air.rgb)*(1.-src.a);
+  vec3 glow=.179*max(nearLight.rgb-.61*nearLight.a,0.)
+           +.24*max(haze.rgb-.57*haze.a,0.)
+           +.146*max(air.rgb-.49*air.a,0.);
+  glow+=.049*(haze.rgb+air.rgb)*(1.-src.a);
   vec2 d=(tex-focus);
   float light=exp(-dot(d,d)*4.);
   vec3 fill=vec3(.235,.265,.46)+vec3(.064,.038,.1)*light;
@@ -167,8 +167,13 @@ void main(){
   float pool=exp(-1.85*q.x*q.x-565.*(q.y+.096)*(q.y+.096));
   float points=exp(-42.*(q.x+.43)*(q.x+.43))+exp(-67.*(q.x-.24)*(q.x-.24));
   fill=fill*(1.-.38*shade)+pool*vec3(.25,.21,.36)*(.44+points);
-  glow+=vec3(.32,.27,.38)*exp(-130.*(q.x+.07)*(q.x+.07)-260.*(q.y-.046)*(q.y-.046));
+  glow+=vec3(.195,.17,.244)*exp(-220.*(q.x+.07)*(q.x+.07)-260.*(q.y-.046)*(q.y-.046));
   vec3 result=src.rgb+fill*halo*(1.-src.a)+glow;
+  // Compress the brightest reflections so fine truss members stay visible.
+  float brightness=dot(result,vec3(.24,.62,.14));
+  result=mix(result,vec3(brightness),.29);
+  vec3 excess=max(result-.79,0.);
+  result=min(result,vec3(.79))+.21*(1.-exp(-excess/.21));
   gl_FragColor=vec4(result,src.a+halo*(1.-src.a));
 }
 `;
