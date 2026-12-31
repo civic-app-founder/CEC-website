@@ -1,1 +1,73 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beginning in Sacramento | CEC</title><style>body{margin:0;background:#51465f;color:#fff8f5;font:16px Georgia}main{position:relative;min-height:100svh;overflow:hidden;background:radial-gradient(ellipse at 65% 55%,#9685ad,#51465f 70%)}#scene{position:absolute;inset:0}canvas{display:block;touch-action:none}article{position:relative;pointer-events:none;padding:7vw;max-width:370px}small{font:11px Arial;letter-spacing:3px}h1{font-size:clamp(42px,7vw,88px);font-weight:400;line-height:1;margin:24px 0}p{line-height:1.6}footer{position:absolute;bottom:20px;left:7vw;display:flex;gap:10px}button,a{color:inherit;background:#ffffff15;border:1px solid #ffffff55;border-radius:30px;padding:12px;text-decoration:none;font:12px Arial}@media(max-width:650px){article{padding:25px}h1{font-size:45px}p{max-width:280px}#scene{top:180px;bottom:55px}}</style><style>body.embedded footer a{display:none}body.embedded canvas{touch-action:pan-y}body.embedded main{height:100svh}body.embedded article{z-index:1}</style><script>if(new URLSearchParams(location.search).has('embedded'))document.documentElement.classList.add('embedded-root');</script><style>.embedded-root footer a{display:none}.embedded-root canvas{touch-action:pan-y}.embedded-root main{height:100svh}</style><style>.embedded-root body,.embedded-root main{background:transparent!important}</style><main><div id="scene"></div><article><small>THE FIRST CHAPTER · SACRAMENTO</small><h1>Impact.<br><i>Sacramento, in motion.</i></h1><p>One vision, beginning in California’s capital. A more connected community starts here.</p></article><footer><button id="motion">Pause rotation</button><a href="./">Living Town</a></footer></main><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module" src="sacramento.js?v=15"></script></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beginning in Sacramento | CEC</title>
+<script>
+if (new URLSearchParams(location.search).has('embedded')) document.documentElement.classList.add('embedded');
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#41364e;color:#fff6ee;font:16px Georgia,serif}
+.embedded body{background:transparent}
+main{
+  position:relative;isolation:isolate;display:grid;align-items:center;
+  min-height:100svh;grid-template-columns:36% minmax(0,1fr);padding:0 3% 0 7%;
+  background:radial-gradient(ellipse 61% 49% at 65% 52%,#2a5f868c,transparent 77%),
+             radial-gradient(ellipse 80% 50% at 50% 50%,#1a193bd9 15%,#1e1a39a8 64%,transparent);
+}
+article{z-index:1;padding:0 0 4vh;pointer-events:none}
+small{font:11px/1.6 Arial,sans-serif;letter-spacing:2.6px;color:#f4d6b9}
+h1{font-size:clamp(44px,5.8vw,90px);font-weight:400;line-height:1.03;letter-spacing:-.045em;margin:22px 0}
+h1 i{color:#f5e7ff}
+p{line-height:1.6;max-width:315px;margin:0;color:#f3e9f1}
+#scene{
+  position:relative;isolation:isolate;width:100%;aspect-ratio:5/4;max-height:94svh;
+  background:radial-gradient(ellipse 37% 7% at 50% 88%,#0f102abf,transparent),
+             radial-gradient(ellipse 55% 46% at 50% 58%,#0fbbf536 20%,#4386c02b 65%,transparent);
+}
+#scene:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:url("assets/sacramento-dusk.webp") center/contain no-repeat;
+}
+#scene.ready:before{display:none}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:grab}
+canvas:active{cursor:grabbing}
+footer{position:absolute;left:7%;bottom:7%;display:flex;gap:10px}
+button,a{color:#fff5ef;background:#221a3785;border:1px solid #dfcbe387;border-radius:30px;padding:13px 18px;text-decoration:none;font:13px Arial,sans-serif;cursor:pointer}
+button:hover,a:hover{background:#201532d6}
+:focus-visible{outline:2px solid #ffda9c;outline-offset:3px}
+.embedded footer a{display:none}
+@media(max-width:800px){
+  main{display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:25px 0;gap:12px;
+    background:radial-gradient(ellipse 75% 36% at 55% 61%,#23588287,transparent 88%),
+               radial-gradient(ellipse 108% 49% at 50% 51%,#191733ed 25%,#201a3ba3 69%,transparent)}
+  article{padding:0 7%}
+  small{font-size:10px;letter-spacing:2px}
+  h1{font-size:clamp(35px,11vw,60px);margin:14px 0}
+  h1 i{font-size:.75em}
+  p{font-size:15px;line-height:1.48}
+  #scene{max-height:56svh}
+  footer{position:static;justify-content:center;min-height:44px}
+}
+</style>
+</head>
+<body>
+<main>
+  <article>
+    <small>THE FIRST CHAPTER · SACRAMENTO</small>
+    <h1>Impact.<br><i>Sacramento, in motion.</i></h1>
+    <p>One vision, beginning in California’s capital. A more connected community starts here.</p>
+  </article>
+  <div id="scene">
+    <canvas tabindex="0" role="img" aria-label="A floating model of Sacramento at dusk with the Capitol, the river and Tower Bridge. Drag sideways or use the left and right arrow keys to rotate."></canvas>
+  </div>
+  <footer>
+    <button id="motion" type="button" hidden>Pause rotation</button>
+    <a href="./">Living Town</a>
+  </footer>
+</main>
+<script type="module" src="sacramento.js?v=dusk1"></script>
+</body>
+</html>
