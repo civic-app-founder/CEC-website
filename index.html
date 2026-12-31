@@ -168,11 +168,8 @@ main>section p{line-height:1.45;max-width:30em}
 }
 .connect-layout,.foot-inner{max-width:1200px;margin:auto;display:grid;align-items:start}
 .connect-layout{grid-template-columns:.88fr 1.12fr;gap:clamp(35px,5vw,92px)}
-.connect-intro{position:relative}
-#connect-title{white-space:nowrap}
 #connect-title{font:400 clamp(44px,5.7vw,88px)/.99 Georgia,serif;letter-spacing:-.043em;margin:22px 0 0}
-#connect-title i,.bridge{color:#f5dfca}
-.bridge{display:block;width:min(73%,295px);margin:clamp(22px,4.5vw,70px) 0 0 -2%;opacity:.88}
+#connect-title i{color:#f5dfca}
 #interest-form{display:grid;max-width:none;min-width:0;gap:30px;grid-template-columns:minmax(0,1fr)}
 .field-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .line-field{display:block;min-width:0;font:11px/1.4 Arial,sans-serif;text-transform:uppercase;letter-spacing:2px;color:#f0d6be}
@@ -205,10 +202,7 @@ main>section p{line-height:1.45;max-width:30em}
 .to-top{border-radius:50%;border:1px solid #f6e5da70;width:44px;justify-content:center}
 @media(max-width:900px){
   .connect-layout{grid-template-columns:minmax(0,1fr);gap:43px}
-  .connect-intro{display:grid;grid-template-columns:minmax(0,1fr) 31%;align-items:end}
-  .connect-intro small{grid-column:1/-1}
   #connect-title{font-size:clamp(39px,11.35vw,67px);margin-top:18px}
-  .bridge{width:100%;max-width:215px;justify-self:end;margin:0 0 3%;stroke-width:1.9}
   .foot-inner{grid-template-columns:1fr auto;gap:10px}
   .foot-links{grid-row:2;grid-column:1/-1}
   .to-top{grid-column:2;grid-row:1}
@@ -223,7 +217,6 @@ main>section p{line-height:1.45;max-width:30em}
   .foot-links{gap:0 16px}
 }
 @media(max-width:355px){
-  .connect-intro{grid-template-columns:minmax(0,1fr) 29%}
   #connect-title{font-size:36px}
   #interest-form select{font-size:16px}
 }
@@ -335,20 +328,6 @@ main>section p{line-height:1.45;max-width:30em}
     <div class="connect-intro">
       <small class="eyebrow">05 / CONNECT</small>
       <h2 id="connect-title">Let’s build<br><i>together.</i></h2>
-      <svg class="bridge" viewBox="0 0 264 106" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-        <defs>
-          <linearGradient id="water" x1="0" x2="1"><stop stop-color="#ccb8de" stop-opacity="0"/><stop offset=".32" stop-color="#ccb8de"/><stop offset=".68" stop-color="#f1cfaa"/><stop offset="1" stop-color="#f1cfaa" stop-opacity="0"/></linearGradient>
-          <g id="lift">
-            <path d="M0 71V14h4v43h15V14h4v57M4 17h15M4 21h15M8 21v7m7-7v7m-3.5-7v7M4 29h15L4 55h15L4 29M4 42h15M4 71v-8h15v8M0 14l1-5h2l1 5m15 0 1-5h2l1 5"/>
-            <path d="M-3 71h29v4H-3zM0 75v5h23v-5"/>
-          </g>
-        </defs>
-        <circle cx="131" cy="35" r="15" stroke="#ddc9ed" stroke-width=".85"/>
-        <path d="M64 30h-9m-13 7h18m137-12h21m-13 6h23" stroke="#ddc9ed" opacity=".65"/>
-        <path d="M12 63h240M22 60l9-6h33m23 0q44-7 88 0m23 0h35l9 6M24 60h216M33 60l6-6 6 6 6-6 6 6 6-6m25 0 7 6 7-8 7 8 7-9 7 9 8-9 8 9 7-9 7 9 7-8 7 8 7-6m25 0 6 6 6-6 6 6 6-6 6 6"/>
-        <use href="#lift" x="64"/><use href="#lift" x="175"/>
-        <path d="M8 72h49m-25 6h22m146-6h58m-47 6h37M3 85q35-5 70 0t62 0 60 0 66 0M26 91q26-4 50 0t56 0 52 0 56 0M72 97q26 5 56 0t62 0" stroke="url(#water)"/>
-      </svg>
     </div>
     <form id="interest-form">
       <div class="field-pair">
