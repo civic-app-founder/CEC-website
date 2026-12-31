@@ -1,5 +1,7 @@
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-const host=document.querySelector('#scene'),scene=new T.Scene(),camera=new T.PerspectiveCamera(35,1,.1,100),r=new T.WebGLRenderer({alpha:true,antialias:true});host.append(r.domElement);const mobile=matchMedia('(pointer:coarse)').matches;r.setPixelRatio(Math.min(devicePixelRatio,mobile?1.65:1.4));camera.position.set(13,10,20);const orbit=new OrbitControls(camera,r.domElement);orbit.target.set(0,1,0);orbit.enableDamping=true;orbit.enabled=!mobile;r.domElement.style.touchAction=mobile?'pan-y':'none';orbit.enablePan=false;orbit.enableZoom=window===parent;orbit.minDistance=13;orbit.maxDistance=40;orbit.maxPolarAngle=1.5;const city=new T.Group();scene.add(city);
+const host=document.querySelector('#scene'),scene=new T.Scene(),camera=new T.PerspectiveCamera(35,1,.1,100),r=new T.WebGLRenderer({alpha:true,antialias:false});host.append(r.domElement);const mobile=matchMedia('(pointer:coarse)').matches;
+camera.zoom=.95;
+camera.position.set(13,10,20);const orbit=new OrbitControls(camera,r.domElement);orbit.target.set(0,1,0);orbit.enableDamping=true;orbit.enabled=!mobile;r.domElement.style.touchAction=mobile?'pan-y':'none';orbit.enablePan=false;orbit.enableZoom=window===parent;orbit.minDistance=13;orbit.maxDistance=40;orbit.maxPolarAngle=1.5;const city=new T.Group();scene.add(city);
 // The sculpture uses its existing surfaces for both the reflected image and the
 // glass pass. No outlines, extra lights or duplicate landmark meshes are needed.
 const glassVertex = `varying vec3 vEye, vN, vP, vCentre;
@@ -148,7 +150,7 @@ uniform float spread;
 uniform vec2 focus;
 uniform vec3 footprint;
 void main(){
-  vec4 src=texture2D(frame,tex);
+  vec4 src=textureLod(frame,tex,0.);
   vec4 nearLight=textureLod(frame,tex,1.55+spread);
   vec4 haze=textureLod(frame,tex,3.9+spread);
   vec4 air=textureLod(frame,tex,5.7+spread);
@@ -168,7 +170,9 @@ void main(){
   float points=exp(-42.*(q.x+.43)*(q.x+.43))+exp(-67.*(q.x-.24)*(q.x-.24));
   fill=fill*(1.-.38*shade)+pool*vec3(.25,.21,.36)*(.44+points);
   glow+=vec3(.195,.17,.244)*exp(-220.*(q.x+.07)*(q.x+.07)-260.*(q.y-.046)*(q.y-.046));
-  vec3 result=src.rgb+fill*halo*(1.-src.a)+glow;
+  // Return a little high-frequency contrast to very fine edges, preserving the halo.
+  vec3 detail=clamp((src.rgb-nearLight.rgb)*.10,-.018,.018)*src.a;
+  vec3 result=src.rgb+detail+fill*halo*(1.-src.a)+glow;
   // Compress the brightest reflections so fine truss members stay visible.
   float brightness=dot(result,vec3(.24,.62,.14));
   result=mix(result,vec3(brightness),.29);
@@ -229,10 +233,20 @@ const screenQuad=new T.Mesh(new T.PlaneGeometry(2,2),sheet);
 screenQuad.frustumCulled=false;
 composite.add(screenQuad);
 function sizeBuffers(w,h){
-  const ratio=Math.min(mobile?1.65:1.4,devicePixelRatio,1720/Math.max(w,h));
-  frame.setSize(Math.round(w*ratio),Math.round(h*ratio));
-  reflection.setSize(Math.round(w*ratio*.45),Math.round(h*ratio*.45));
-  spread.value=Math.log2(Math.max(1,Math.min(w,h)*ratio/660));
+  // Match the display on phones, with a pixel budget for tablets and large monitors.
+  const budget=mobile ? 1750000 : 3300000;
+  const reference=Math.min(devicePixelRatio,mobile ? 1.65 : 1.4,1720/Math.max(w,h));
+  const ratio=Math.max(reference,Math.min(devicePixelRatio, mobile ? 3 : 2,
+    Math.sqrt(budget/(w*h)), 2880/Math.max(w,h)));
+  if(r.getPixelRatio()!==ratio)r.setPixelRatio(ratio);
+  r.setSize(w,h);
+  // Match the drawing buffer exactly, including rounding on fractional-DPR displays.
+  frame.setSize(r.domElement.width,r.domElement.height);
+
+  // Keep the reflections soft and the glow the same apparent width at higher density.
+  const reflectRatio=.45*Math.min(ratio,reference*1.15);
+  reflection.setSize(Math.max(1,Math.round(w*reflectRatio)),Math.max(1,Math.round(h*reflectRatio)));
+  spread.value=Math.log2(Math.max(1,Math.min(w,h)*reference/660)*ratio/reference);
   focus.value.set(w>700?.63:.5,.49);
 }
 function lightGlass(){
@@ -250,10 +264,10 @@ function lightGlass(){
   const {x,z}=camera.position;
   const k=6.56/Math.max(.001,Math.hypot(x,z));
   front.set(k*x,city.position.y-1.28,k*z).project(camera);
-  const scale=7./(2.*camera.position.distanceTo(orbit.target)*Math.tan(camera.fov*Math.PI/360.));
+  const scale=7.*camera.zoom/(2.*camera.position.distanceTo(orbit.target)*Math.tan(camera.fov*Math.PI/360.));
   footprint.value.set(scale/camera.aspect,scale,front.y*.5+.5);
   r.setRenderTarget(null);
   r.render(composite,lens);
 }
 
-let moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(!moving)document.querySelector('#motion').textContent='Resume rotation';document.querySelector('#motion').onclick=e=>{moving=!moving;e.target.textContent=moving?'Pause rotation':'Resume rotation'};function resize(){const w=host.clientWidth,h=host.clientHeight;r.setSize(w,h);sizeBuffers(w,h);camera.aspect=w/h;camera.setViewOffset(w,h,w>700?-w*.13:0,0,w,h);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);resize();let visible=true,last=0;new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(host);window.addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='cec-impact-visibility')visible=!!e.data.visible});r.setAnimationLoop(t=>{if(!visible||document.hidden||t-last<(mobile?50:33))return;last=t;if(moving){city.rotation.y=t*.000065;city.position.y=Math.sin(t*.001)*.13}orbit.update();lightGlass()});
+let moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(!moving)document.querySelector('#motion').textContent='Resume rotation';document.querySelector('#motion').onclick=e=>{moving=!moving;e.target.textContent=moving?'Pause rotation':'Resume rotation'};function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;sizeBuffers(w,h);camera.aspect=w/h;camera.setViewOffset(w,h,w>700?-w*.13:0,0,w,h);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);resize();let visible=true,last=0;new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(host);window.addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='cec-impact-visibility')visible=!!e.data.visible});r.setAnimationLoop(t=>{if(!visible||document.hidden||t-last<(mobile?50:33))return;last=t;if(moving){city.rotation.y=t*.000065;city.position.y=Math.sin(t*.001)*.13}orbit.update();lightGlass()});
