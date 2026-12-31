@@ -189,7 +189,9 @@ main>section p{line-height:1.45;max-width:30em}
 .inquiry-action{display:flex;gap:18px;align-items:center}
 .inquiry-action button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:50px;
  flex:none;border:0;background:#f0d7bd;color:#302936;border-radius:28px;padding:14px 26px;font:bold 15px Arial,sans-serif}
-.inquiry-action button:hover{background:#ffe6ce}
+.inquiry-action button:disabled{opacity:.7;cursor:progress}
+#interest-status:empty{display:none}
+.inquiry-action button:enabled:hover{background:#ffe6ce}
 #interest-status{font:13px/1.55 Arial,sans-serif;color:#e3d5e6;max-width:230px;margin:0}
 .inquiry-action svg,.to-top svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 #contact button:focus-visible,.site-end a:focus-visible{outline:2px solid #f9d1a6;outline-offset:4px}
@@ -331,8 +333,8 @@ main>section p{line-height:1.45;max-width:30em}
     </div>
     <form id="interest-form">
       <div class="field-pair">
-        <label class="line-field">Name<input id="interest-name" required autocomplete="name" placeholder="Your name"></label>
-        <label class="line-field">Email<input id="interest-email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+        <label class="line-field">Name<input id="interest-name" maxlength="120" required autocomplete="name" placeholder="Your name"></label>
+        <label class="line-field">Email<input id="interest-email" maxlength="254" type="email" required autocomplete="email" placeholder="you@example.com"></label>
       </div>
       <label class="line-field">I’m interested in
         <span class="interest-choice">
@@ -340,15 +342,15 @@ main>section p{line-height:1.45;max-width:30em}
           <svg viewBox="0 0 18 12" aria-hidden="true"><path d="m2 2 7 7 7-7"/></svg>
         </span>
       </label>
-      <label class="line-field">Message<textarea id="interest-message" rows="3" required placeholder="Tell us what you have in mind."></textarea></label>
+      <label class="line-field">Message<textarea id="interest-message" maxlength="4000" rows="3" required placeholder="Tell us what you have in mind."></textarea></label>
       <div class="inquiry-action">
-        <button type="submit">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg>
-          Copy inquiry
+        <button type="submit" disabled>
+          <span>Send inquiry</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
         </button>
-        <p id="interest-status" role="status">Your draft stays on this device. Nothing is sent.</p>
+        <p id="interest-status" role="status" aria-live="polite"></p>
       </div>
-      <textarea id="interest-output" hidden readonly rows="6" aria-label="Prepared inquiry"></textarea>
+      <noscript>Enable JavaScript to send your inquiry.</noscript>
     </form>
   </div>
 </section>
@@ -367,34 +369,60 @@ document.querySelectorAll('[data-interest]').forEach(link=>{
   });
 });
 const form=document.getElementById('interest-form');
-const output=document.getElementById('interest-output');
 const statusText=document.getElementById('interest-status');
-const initialNote=statusText.textContent;
-function clearDraft(){
-  output.value='';
-  output.hidden=true;
-  statusText.textContent=initialNote;
+const sendButton=form.querySelector('button[type="submit"]');
+const label=sendButton.querySelector('span');
+const fields=['name','email','type','message'].map(key=>document.getElementById('interest-'+key));
+let pending=false;
+let requestId;
+function clearFeedback(){
+  if(pending)return;
+  statusText.textContent='';
+  requestId=undefined;
 }
-form.addEventListener('input',clearDraft);
-form.addEventListener('change',clearDraft);
-form.addEventListener('submit',async e=>{
-  e.preventDefault();
-  const get=id=>document.getElementById('interest-'+id).value.trim();
-  const draft=['Name: '+get('name'),'Email: '+get('email'),'Interest: '+get('type'),'',get('message')].join('\n');
-  output.value=draft;
+form.addEventListener('input',clearFeedback);
+form.addEventListener('change',clearFeedback);
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(pending)return;
+  for(const field of fields){
+    if(!field.value.trim()){
+      field.value='';
+      field.reportValidity();
+      return;
+    }
+  }
+  const [name,email,topic,message]=fields.map(field=>field.value.trim());
+  pending=true;
+  sendButton.disabled=true;
+  label.textContent='Sending…';
+  statusText.textContent='';
+  for(const field of fields)field.disabled=true;
+  const abort=new AbortController();
+  const timer=setTimeout(()=>abort.abort(),15000);
   try{
-    await navigator.clipboard.writeText(draft);
-    if(output.value!==draft)return;
-    output.hidden=true;
-    statusText.textContent='Copied. Paste your inquiry into an email to send it.';
+    requestId??=crypto.randomUUID();
+    const result=await fetch('https://nhcedgqfgjriqwqykcnd.supabase.co/rest/v1/rpc/submit_cec_inquiry',{
+      method:'POST',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+      headers:{'Content-Type':'application/json',apikey:'sb_publishable_4z-fPz07V04Ys5SJqSJkNg_m_NOfVCK'},
+      body:JSON.stringify({request_id:requestId,full_name:name,email,topic,message}),
+      signal:abort.signal
+    });
+    if(!result.ok||await result.json()!==true)throw new Error();
+    form.reset();
+    requestId=undefined;
+    statusText.textContent='Thank you. CEC received your inquiry.';
   }catch{
-    if(output.value!==draft)return;
-    output.hidden=false;
-    output.focus();
-    output.select();
-    statusText.textContent='Select and copy your draft below. Nothing has been sent.';
+    statusText.textContent='We couldn’t confirm delivery. Please try again.';
+  }finally{
+    clearTimeout(timer);
+    pending=false;
+    for(const field of fields)field.disabled=false;
+    sendButton.disabled=false;
+    label.textContent='Send inquiry';
   }
 });
+sendButton.disabled=false;
 </script><footer class="site-end">
   <div class="foot-inner">
     <span class="wordmark">Community Engagement Center</span>
