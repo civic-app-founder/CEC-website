@@ -23,15 +23,16 @@ const panel=document.querySelector('#town-panel');
 const settings=document.querySelector('#town-settings');
 const dismiss=document.querySelector('#dismiss-info');
 function setPanel(open){
-  if(open)info.hidden=true;
+  if(open){info.hidden=true;finishVisit()}
   panel.hidden=!open;
   settings.setAttribute('aria-expanded',String(open));
-  if(!open)panel.querySelector('details').open=false;
+  if(!open)for(const list of panel.querySelectorAll('details'))list.open=false;
 }
 settings.onclick=()=>setPanel(panel.hidden);
-dismiss.onclick=()=>{info.hidden=true;settings.focus({preventScroll:true})};
+dismiss.onclick=()=>{finishVisit();info.hidden=true;settings.focus({preventScroll:true})};
 document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&(!panel.hidden||!info.hidden)){
+  if(event.key==='Escape'&&(!panel.hidden||!info.hidden||visit)){
+    finishVisit();
     setPanel(false);
     info.hidden=true;
     settings.focus({preventScroll:true});
@@ -51,17 +52,17 @@ function show(hit){
   info.hidden=false;
   info.querySelector('strong').textContent=hit.userData.name;
   info.querySelector('span').textContent=hit.userData.description+(hit.userData.concept?' (Example only.)':'');
+  beginVisit(hit);
   if(fromMenu)dismiss.focus({preventScroll:true});
 }
-function pick(x,y){
+function pick(x,y,touch){
   const rect=canvas.getBoundingClientRect();
   const ray=new T.Raycaster();
   ray.setFromCamera(new T.Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2),camera);
-  const hit=ray.intersectObjects(targets)[0]?.object;
+  const hit=nearestNeighbor(x,y,rect,touch?20:9)??ray.intersectObjects(targets,false)[0]?.object;
   if(!hit)return;
   show(hit);
-  const resident=residents.find(o=>o.hit===hit);
-  if(resident)resident.until=performance.now()+2200;
+
 }
 // A tap is valid only if it stayed within slop throughout a single gesture.
 const fingers=new Map();
@@ -101,6 +102,7 @@ function onPointer(event){
   // here only, without preventDefault, so Safari can claim a vertical pan.
   if(touch)event.stopImmediatePropagation();
   if(event.type==='pointerdown'){
+    if(visit&&!event.isPrimary)interruptVisit();
     tap=event.isPrimary&&event.button===0?{id,...point(event)}:null;
     if(touch){
       canvas.setPointerCapture(id);
@@ -110,7 +112,7 @@ function onPointer(event){
     }
     return;
   }
-  if(tap?.id===id&&distance(tap,point(event))>7)tap=null;
+  if(tap?.id===id&&distance(tap,point(event))>7){tap=null;interruptVisit()}
   if(event.type==='pointermove'){
     if(touch&&fingers.has(id)){
       fingers.set(id,point(event));
@@ -120,11 +122,11 @@ function onPointer(event){
   }
   if(fingers.delete(id)){
     startGesture();
-    if(!fingers.size)controls.autoRotate=!paused;
+    if(!fingers.size&&!visit)controls.autoRotate=!paused;
   }
   if(tap?.id===id){
     tap=null;
-    if(event.type==='pointerup')pick(event.clientX,event.clientY);
+    if(event.type==='pointerup')pick(event.clientX,event.clientY,touch);
   }
 }
 for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
@@ -146,10 +148,168 @@ for(const [x,z] of [[-3,1],[3,1],[-2.8,-3],[2.8,-3],[-6.8,-5],[6.8,-5],[-2,-8],[
 const landscape=box(scene,0,-.46,0,140,.15,140,mat(0xdedbd4));scene.fog=new T.FogExp2(0xeeebf2,.018);const lawn=mat(0xb9c3ad);for(let i=0;i<26;i++){const a=i*2.39996,rad=14+(i%5)*2.4,x=Math.cos(a)*rad,z=Math.sin(a)*rad;const hill=mesh(scene,new T.SphereGeometry(2.4+(i%3),20,12),lawn,x,-.7,z);hill.scale.y=.18;hill.castShadow=false;cyl(scene,x,.4,z,.075,1.3,wood);mesh(scene,new T.IcosahedronGeometry(.65,2),leaf,x,1.2,z);}
 // Miniature residents: articulated figures, independent routines and generous invisible touch targets.
 const residents=[],skin=[0xb88a68,0x78523c,0xe0b69a,0xc89c79],cloth=[0x596c78,0x9d7889,0x78866d,0xc0a183,0x545164,0xa9a3b6];
-function person(i,name,description){const g=new T.Group();scene.add(g);g.scale.set(.78,1.06,.75);const outfit=mat(cloth[i]),face=mat(skin[i%4]),hair=mat(i%2?0x47342d:0x302c2b),pants=mat(0x514e55);const part=(p,geo,m,x,y,z)=>mesh(p,geo,m,x,y,z);part(g,new T.CapsuleGeometry(.073,.19,4,8),outfit,0,.36,0);part(g,new T.SphereGeometry(.069,12,10),face,0,.58,0);part(g,new T.SphereGeometry(.072,12,8,0,Math.PI*2,0,Math.PI*.57),hair,0,.605,0);const legs=[],arms=[];for(const s of [-1,1]){const leg=new T.Group();leg.position.set(s*.047,.25,0);g.add(leg);part(leg,new T.CapsuleGeometry(.026,.17,3,6),pants,0,-.1,0);part(leg,new T.BoxGeometry(.075,.055,.12),hair,0,-.215,.023);legs.push(leg);const arm=new T.Group();arm.position.set(s*.095,.43,0);g.add(arm);part(arm,new T.CapsuleGeometry(.022,.14,3,6),outfit,0,-.075,0);part(arm,new T.SphereGeometry(.03,8,6),face,0,-.16,0);arms.push(arm)}const hit=box(g,0,.34,0,1.22,.95,1.27,new T.MeshBasicMaterial({visible:false}));hit.userData={name,description};targets.push(hit);const o={g,legs,arms,hit,i,until:0};residents.push(o);return o}
-const owner=person(0,'The dog walker','A very determined dog has other plans.');const reader=person(1,'The bookworm','One more book might be one too many.');const dancer=person(2,'The dancer','An impromptu performance in the plaza.');const birder=person(3,'The pigeon enthusiast','Making friends with the local birds.');const commuter=person(4,'The late commuter','Apparently five minutes late. Again.');const selfie=person(5,'The photographer','Finding the perfect angle.');const books=new T.Group();reader.g.add(books);books.position.set(0,.38,.15);for(let i=0;i<4;i++)box(books,0,i*.045,0,.18,.038,.13,mat([0x8b6e91,0xb8a17f,0x6e8d91,0xa86d70][i]));box(selfie.arms[1],0,-.18,.02,.065,.1,.018,mat(0x30313a));const dog=new T.Group();scene.add(dog);const fur=mat(0xb78d61);mesh(dog,new T.CapsuleGeometry(.075,.18,4,8),fur,0,.15,0).rotation.x=Math.PI/2;mesh(dog,new T.SphereGeometry(.075,10,8),fur,0,.2,.17);const tail=mesh(dog,new T.CapsuleGeometry(.018,.12,3,6),fur,0,.19,-.17);tail.rotation.x=-.65;const dogLegs=[];for(const x of [-.055,.055])for(const z of [-.09,.09])dogLegs.push(box(dog,x,.065,z,.035,.12,.035,fur));const birds=[];for(let i=0;i<5;i++){const p=new T.Group();scene.add(p);mesh(p,new T.SphereGeometry(.055,8,6),mat(0x8e929c),0,.065,0);mesh(p,new T.SphereGeometry(.035,8,6),mat(0x747d88),0,.105,.045);birds.push(p)}
+function person(i,name,description){const g=new T.Group();scene.add(g);g.scale.set(.78,1.06,.75);const outfit=mat(cloth[i]),face=mat(skin[i%4]),hair=mat(i%2?0x47342d:0x302c2b),pants=mat(0x514e55);const part=(p,geo,m,x,y,z)=>mesh(p,geo,m,x,y,z);part(g,new T.CapsuleGeometry(.073,.19,4,8),outfit,0,.36,0);part(g,new T.SphereGeometry(.069,12,10),face,0,.58,0);part(g,new T.SphereGeometry(.072,12,8,0,Math.PI*2,0,Math.PI*.57),hair,0,.605,0);const legs=[],arms=[];for(const s of [-1,1]){const leg=new T.Group();leg.position.set(s*.047,.25,0);g.add(leg);part(leg,new T.CapsuleGeometry(.026,.17,3,6),pants,0,-.1,0);part(leg,new T.BoxGeometry(.075,.055,.12),hair,0,-.215,.023);legs.push(leg);const arm=new T.Group();arm.position.set(s*.095,.43,0);g.add(arm);part(arm,new T.CapsuleGeometry(.022,.14,3,6),outfit,0,-.075,0);part(arm,new T.SphereGeometry(.03,8,6),face,0,-.16,0);arms.push(arm)}const hit=box(g,0,.34,0,1.22,.95,1.27,new T.MeshBasicMaterial({visible:false}));hit.userData={name,description};targets.push(hit);const o={g,legs,arms,hit,i};residents.push(o);return o}
+const owner=person(0,'The dog walker','Who’s walking whom?');const reader=person(1,'The bookworm','Four books. Two hands. One close call.');const dancer=person(2,'The dancer','The fountain doubles as a dance floor.');const birder=person(3,'The pigeon enthusiast','The whole flock heard the snack bag open.');const commuter=person(4,'The late commuter','Wrong way. Again.');const selfie=person(5,'The photographer','Three poses. One profile picture.');const books=new T.Group();reader.g.add(books);books.position.set(0,.38,.15);for(let i=0;i<4;i++)box(books,0,i*.045,0,.18,.038,.13,mat([0x8b6e91,0xb8a17f,0x6e8d91,0xa86d70][i]));box(selfie.arms[1],0,-.18,.02,.065,.1,.018,mat(0x30313a));const dog=new T.Group();scene.add(dog);const fur=mat(0xb78d61);mesh(dog,new T.CapsuleGeometry(.075,.18,4,8),fur,0,.15,0).rotation.x=Math.PI/2;mesh(dog,new T.SphereGeometry(.075,10,8),fur,0,.2,.17);const tail=mesh(dog,new T.CapsuleGeometry(.018,.12,3,6),fur,0,.19,-.17);tail.rotation.x=-.65;const dogLegs=[];for(const x of [-.055,.055])for(const z of [-.09,.09])dogLegs.push(box(dog,x,.065,z,.035,.12,.035,fur));const birds=[];for(let i=0;i<5;i++){const p=new T.Group();scene.add(p);mesh(p,new T.SphereGeometry(.055,8,6),mat(0x8e929c),0,.065,0);mesh(p,new T.SphereGeometry(.035,8,6),mat(0x747d88),0,.105,.045);birds.push(p)}
 function pose(o,x,z,dx,dz,t,speed){o.g.position.set(x,0,z);if(Math.abs(dx)+Math.abs(dz)>.001)o.g.rotation.y=Math.atan2(dx,dz);for(let k=0;k<2;k++){o.legs[k].rotation.x=Math.sin(t*speed+k*Math.PI)*.48;o.arms[k].rotation.x=-Math.sin(t*speed+k*Math.PI)*.35;o.arms[k].rotation.z=0}o.g.position.y=Math.abs(Math.sin(t*speed))*.025}
-function updateResidents(t){const s=t*.001;const a=s*.7;dog.position.set(-2.8+1.05*Math.cos(a),0,.6+1.05*Math.sin(a));dog.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a));tail.rotation.z=Math.sin(s*12)*.55;dogLegs.forEach((l,i)=>l.rotation.x=Math.sin(s*14+i*Math.PI)*.45);const q=a-.85;pose(owner,-2.8+1.05*Math.cos(q),.6+1.05*Math.sin(q),-Math.sin(q),Math.cos(q),s,10);pose(reader,-3.4+.65*Math.sin(s*.22),-1.2,Math.cos(s*.22),0,s,5);books.rotation.z=Math.sin(s*3)*.13;pose(dancer,2.6,.3,0,0,s,4);dancer.g.rotation.y=s*.65;dancer.arms.forEach((a,i)=>{a.rotation.z=(i?1:-1)*(.8+.6*Math.sin(s*3));a.rotation.x=Math.sin(s*4+i)*.7});pose(birder,3.3,-1.8,0,0,s,0);birder.arms[0].rotation.x=-.7;birds.forEach((p,i)=>{const a=i*1.25+s*.4,rad=.45+.25*Math.sin(s*1.1+i);p.position.set(3.3+Math.cos(a)*rad,Math.max(0,Math.sin(s*.65+i)-.8)*1.4,-1.8+Math.sin(a)*rad);p.rotation.y=-a});const v=s*.48;pose(commuter,4.1*Math.sin(v),1.9+.25*Math.cos(v),Math.cos(v),-.1*Math.sin(v),s,12);if(Math.sin(s*.8)>.8)commuter.arms[0].rotation.x=-1.5;pose(selfie,1.8,-3.7,0,0,s,0);selfie.g.rotation.y=Math.sin(s*.5)*.7;selfie.arms[1].rotation.x=-1.8;selfie.arms[1].rotation.z=.35;for(const o of residents)if(o.until>t){o.arms[1].rotation.z=1.8+Math.sin(s*12)*.35;o.g.position.y+=Math.abs(Math.sin(s*8))*.09}}
+function updateResidents(t){const s=t*.001;const a=s*.7;dog.position.set(-2.8+1.05*Math.cos(a),0,.6+1.05*Math.sin(a));dog.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a));tail.rotation.z=Math.sin(s*12)*.55;dogLegs.forEach((l,i)=>l.rotation.x=Math.sin(s*14+i*Math.PI)*.45);const q=a-.85;pose(owner,-2.8+1.05*Math.cos(q),.6+1.05*Math.sin(q),-Math.sin(q),Math.cos(q),s,10);pose(reader,-3.4+.65*Math.sin(s*.22),-1.2,Math.cos(s*.22),0,s,5);books.rotation.z=Math.sin(s*3)*.13;pose(dancer,2.6,.3,0,0,s,4);dancer.g.rotation.y=s*.65;dancer.arms.forEach((a,i)=>{a.rotation.z=(i?1:-1)*(.8+.6*Math.sin(s*3));a.rotation.x=Math.sin(s*4+i)*.7});pose(birder,3.3,-1.8,0,0,s,0);birder.arms[0].rotation.x=-.7;birds.forEach((p,i)=>{const a=i*1.25+s*.4,rad=.45+.25*Math.sin(s*1.1+i);p.position.set(3.3+Math.cos(a)*rad,Math.max(0,Math.sin(s*.65+i)-.8)*1.4,-1.8+Math.sin(a)*rad);p.rotation.y=-a});const v=s*.48;pose(commuter,4.1*Math.sin(v),1.9+.25*Math.cos(v),Math.cos(v),-.1*Math.sin(v),s,12);if(Math.sin(s*.8)>.8)commuter.arms[0].rotation.x=-1.5;pose(selfie,1.8,-3.7,0,0,s,0);selfie.g.rotation.y=Math.sin(s*.5)*.7;selfie.arms[1].rotation.x=-1.8;selfie.arms[1].rotation.z=.35;react(s)}
+// A short visit brings the tiny figures into view. The starting camera is
+// retained across consecutive taps so the return trip always goes home.
+const dogHit=box(dog,0,.16,0,.52,.48,.64,new T.MeshBasicMaterial({visible:false}));
+dogHit.userData={name:'The runaway dog',description:'Off the leash. On a victory lap.'};
+targets.push(dogHit);
+const nose=mat(0x37262b);
+for(const side of [-1,1]){
+  const ear=mesh(dog,new T.SphereGeometry(.04,8,6),wood,.064*side,.215,.145);
+  ear.scale.set(.6,1.45,1);
+  ear.rotation.z=side*.35;
+}
+mesh(dog,new T.SphereGeometry(.022,8,6),nose,0,.2,.244);
+const cast=[dogHit,...residents.map(o=>o.hit)];
+const subjects=new Map(residents.map(o=>[o.hit,o]));
+subjects.set(dogHit,owner);
+const neighbors=document.querySelector('#neighbors');
+if(neighbors)for(const hit of cast){
+  const option=document.createElement('button');
+  option.type='button';
+  option.textContent=hit.userData.name.replace(/^The /,'');
+  option.onclick=()=>show(hit);
+  neighbors.append(option);
+}
+
+// Resolve nearby small targets by projected center, including the pup when
+// the walker and dog share a hit box. Allow a modest margin for fingertips.
+function nearestNeighbor(x,y,rect,margin){
+  const point=new T.Vector3();
+  let closest=null,best=margin;
+  for(const hit of cast){
+    hit.getWorldPosition(point).project(camera);
+    if(Math.abs(point.z)>1||Math.abs(point.x)>1||Math.abs(point.y)>1)continue;
+    const d=Math.hypot((point.x+1)*rect.width/2+rect.left-x,(1-point.y)*rect.height/2+rect.top-y);
+    if(d<best){closest=hit;best=d}
+  }
+  return closest;
+}
+let visit=null,clock=0;
+const ease=x=>T.MathUtils.smoothstep(x,0,1);
+function beginVisit(hit){
+  const who=subjects.get(hit);
+  if(!who||paused){finishVisit();return}
+  const start=camera.position.clone(),look=controls.target.clone();
+  const home=visit?.home||{position:start.clone(),target:look.clone()};
+  // Each angle faces the open plaza, clear of the nearby trees.
+  const angles=[1.25,.86,-1.15,-.8,-.24,-.32];
+  const radius=Math.min(start.distanceTo(look),who===owner?7.1:5.35);
+  const offset=new T.Vector3().setFromSphericalCoords(radius,who===owner ? .82 : 1.09,angles[who.i]);
+  visit={who,home,start,look,offset,began:clock,leaving:false};
+  controls.autoRotate=false;
+}
+function finishVisit(){
+  if(!visit||visit.leaving)return;
+  visit.leaving=true;
+  visit.depart=clock;
+  visit.start.copy(camera.position);
+  visit.look.copy(controls.target);
+}
+function interruptVisit(){
+  if(!visit)return;
+  visit=null;
+  controls.autoRotate=!paused&&!fingers.size;
+}
+// Interpolate around the plaza. A straight line between opposite views
+// would pass through the subject if the visitor had rotated the town.
+function moveCamera(v,look,offset,u){
+  const a=new T.Spherical().setFromVector3(v.start.clone().sub(v.look));
+  const b=new T.Spherical().setFromVector3(offset);
+  const angle=b.theta-a.theta;
+  controls.target.lerpVectors(v.look,look,u);
+  camera.position.setFromSphericalCoords(
+    T.MathUtils.lerp(a.radius,b.radius,u),T.MathUtils.lerp(a.phi,b.phi,u),
+    a.theta+u*Math.atan2(Math.sin(angle),Math.cos(angle))
+  ).add(controls.target);
+}
+function frameVisit(){
+  if(!visit)return;
+  const v=visit;
+  if(clock-v.began>=4300)finishVisit();
+  if(v.leaving){
+    const u=ease((clock-v.depart)/840);
+    moveCamera(v,v.home.target,v.home.position.clone().sub(v.home.target),u);
+    if(u===1)interruptVisit();
+    return;
+  }
+  const u=ease((clock-v.began)/840);
+  const focus=v.who.g.position.clone();
+  if(v.who===owner)focus.set(-2.18,0,.43);
+  focus.y=.37;
+  moveCamera(v,focus,v.offset,u);
+}
+function react(s){
+  // Clear the few pose channels that aren't set by the walking cycle.
+  books.rotation.x=0;
+  books.position.set(0,.38,.15);
+  reader.g.rotation.z=0;
+  commuter.g.rotation.x=0;
+  selfie.g.rotation.z=0;
+  dog.rotation.x=0;
+  if(!visit||visit.leaving)return;
+  const u=T.MathUtils.clamp((clock-visit.began-650)/3500,0,1);
+  const weight=ease(u*5)*ease((1-u)*5);
+  if(!weight)return;
+  const o=visit.who,phase=2*Math.PI*u;
+  if(o===owner){
+    // The dog sprints an extra lap and bounds over the front of the path.
+    const a=s*.7+Math.PI*2*ease(u);
+    const cx=-2.8+.94*weight,cz=.6-.17*weight;
+    const radius=1.05-.35*weight;
+    const q=s*.7-.85;
+    owner.g.position.x=cx+radius*Math.cos(q);
+    owner.g.position.z=cz+radius*Math.sin(q);
+    dog.position.set(cx+(radius+.24*weight)*Math.cos(a),.24*weight*Math.abs(Math.sin(phase*3)),cz+(radius+.24*weight)*Math.sin(a));
+    dog.rotation.y=-a;
+    dog.rotation.x=-.28*weight*Math.sin(phase*6);
+    tail.rotation.z=Math.sin(s*24)*.82;
+    owner.arms[1].rotation.z=weight*(1.95+.33*Math.sin(phase*4));
+    owner.arms[0].rotation.z=-weight*1.4;
+  }else if(o===reader){
+    // Wobble, toss the stack, catch it, steady it with both hands.
+    const toss=T.MathUtils.clamp((u-.28)/.48,0,1);
+    const height=4*toss*(1-toss);
+    books.position.y+=.42*height;
+    books.rotation.z+=weight*.52*Math.sin(phase*2);
+    books.rotation.x=2*Math.PI*ease(toss);
+    o.g.rotation.z=-weight*.22*Math.sin(phase*2);
+    for(const arm of o.arms)arm.rotation.x=weight*(1.55+.7*height);
+  }else if(o===dancer){
+    o.g.rotation.y+=2*Math.PI*ease(u);
+    o.g.position.y+=weight*.25*Math.abs(Math.sin(phase*2));
+    o.legs[0].rotation.x+=weight*1.15*Math.sin(phase*2);
+    o.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(1.65+.8*Math.sin(phase*3))*weight);
+  }else if(o===birder){
+    birds.forEach((bird,i)=>{
+      const a=i*1.25+s*.4;
+      bird.position.x+=weight*Math.cos(a)*.6;
+      bird.position.z+=weight*Math.sin(a)*.6;
+      bird.position.y+=weight*(.68+.22*Math.sin(phase*2+i));
+    });
+    o.arms[0].rotation.z=-weight*2.7;
+    o.arms[1].rotation.z=weight*2.7;
+    o.g.position.y+=weight*.13*Math.abs(Math.sin(phase*2));
+  }else if(o===commuter){
+    // Double back for a few steps, then dash to catch up.
+    const a=s*.48-.68*weight;
+    pose(o,4.1*Math.sin(a),1.9+.25*Math.cos(a),Math.cos(a),-.1*Math.sin(a),s,18);
+    o.g.rotation.y+=Math.PI*ease(u*5)*ease((.5-u)*5);
+    o.g.rotation.x=.32*weight;
+    o.arms[1].rotation.z=weight*(1.96+.47*Math.sin(phase*5));
+  }else if(o===selfie){
+    o.g.rotation.z=.25*weight*Math.sin(phase*2);
+    o.arms[0].rotation.z=-weight*(2.2+.44*Math.sin(phase*4));
+    o.arms[1].rotation.x-=.5*weight;
+    o.g.position.y+=.17*weight*Math.max(0,Math.sin(phase*3));
+  }
+}
+canvas.addEventListener('wheel',interruptVisit,{passive:true,capture:true});
+
 updateResidents(0);
 
 let mode=0,paused=!controls.autoRotate;function lighting(){const h=new Date().getHours(),night=mode===2||(mode===0&&(h<6||h>=19));scene.background=new T.Color(night?0x37364e:0xeeebf2);scene.fog.color.copy(scene.background);hemi.intensity=night?.7:2.2;sun.intensity=night?.4:3;lights.forEach(m=>m.emissiveIntensity=night?3:.65)}lighting();
@@ -161,9 +321,18 @@ function updateMotionButton(){
   glyph.setAttribute('stroke-width',paused?'1.8':'2.6');
   glyph.setAttribute('d',paused?'M7 4 20 12 7 20Z':'M8 5v14M16 5v14');
 }
-pauseButton.onclick=()=>{paused=!paused;controls.autoRotate=!paused&&!fingers.size;updateMotionButton()};
+pauseButton.onclick=()=>{paused=!paused;if(paused)interruptVisit();controls.autoRotate=!paused&&!fingers.size;updateMotionButton()};
 updateMotionButton();
 document.querySelector('#light').onclick=e=>{mode=(mode+1)%3;const label=['Local time','Daylight','Night'][mode];
 e.currentTarget.querySelector('span').textContent=label;
 e.currentTarget.setAttribute('aria-label','Lighting, '+label.toLowerCase());
-lighting()};document.querySelector('#reset').onclick=()=>{setPanel(false);settings.focus({preventScroll:true});camera.position.set(10,8,19);controls.target.set(0,1.2,-2);controls.update()};new ResizeObserver(()=>{renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix()}).observe(stage);let visible=true,last=0;new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(stage);renderer.setAnimationLoop(t=>{if(!visible||document.hidden||t-last<(mobile&&!fingers.size?50:30))return;last=t;controls.update();if(!paused){updateResidents(t)}if(!paused)jets.forEach((j,i)=>j.scale.y=.8+.2*Math.sin(t*.003+i));renderer.render(scene,camera)});setInterval(lighting,60000);
+lighting()};document.querySelector('#reset').onclick=()=>{interruptVisit();setPanel(false);settings.focus({preventScroll:true});camera.position.set(10,8,19);controls.target.set(0,1.2,-2);controls.update()};new ResizeObserver(()=>{renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix()}).observe(stage);let visible=true,last=0;new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(stage);renderer.setAnimationLoop(t=>{if(!visible||document.hidden||t-last<(mobile&&!fingers.size?50:30))return;const elapsed=Math.min(t-last,120);
+  last=t;
+  if(!paused){
+    clock+=elapsed;
+    updateResidents(clock);
+    jets.forEach((j,i)=>j.scale.y=.8+.2*Math.sin(clock*.003+i));
+    frameVisit();
+  }
+  controls.update();
+  renderer.render(scene,camera)});setInterval(lighting,60000);

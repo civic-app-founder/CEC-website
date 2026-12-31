@@ -82,15 +82,15 @@ main>section p{line-height:1.45;max-width:30em}
   gap:6px;background:transparent;border:0;border-radius:13px;
   padding:7px 1px;font:500 13px/1.2 Arial,sans-serif;
 }
-#controls button:is(:hover,:focus-visible),#places button:hover,#dismiss-info:hover{background:#e9e3ed}
+#controls button:is(:hover,:focus-visible),#neighbors button:hover,#places button:hover,#dismiss-info:hover{background:#e9e3ed}
 .town-panel details{border-top:1px solid #493e561f;margin-top:5px}
 .town-panel summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;
  padding:0 13px;min-height:44px;font:18px Georgia,serif}
 .town-panel summary::-webkit-details-marker{display:none}
 .town-panel summary:after{content:'+'}
 .town-panel details[open] summary:after{content:'−'}
-#places{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0;max-width:none}
-#places button{border-radius:10px;border:0;min-height:44px;font-size:14px;background:#5140540e}
+#neighbors,#places{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0;max-width:none}
+#neighbors button,#places button{border-radius:10px;border:0;min-height:44px;font-size:14px;background:#5140540e}
 #info{display:flex;align-items:center;padding-left:17px;gap:10px;font:14px/1.45 Arial,sans-serif;width:min(365px,100%)}
 #info strong{display:block;font:21px/1.4 Georgia,serif}
 #info-copy{padding:6px 0}
@@ -230,8 +230,8 @@ main>section p{line-height:1.45;max-width:30em}
     <p>Explore a little neighborhood with a big vision.</p>
     <div class="town-hint" id="gesture-hint">
       <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 10h20M7 5l-5 5 5 5m10-10 5 5-5 5"/></svg>
-      <span class="touch-hint">Swipe to rotate · Tap to explore</span>
-      <span class="mouse-hint">Drag to rotate · Click to explore</span>
+      <span class="touch-hint">Swipe to rotate · Tap a person or place</span>
+      <span class="mouse-hint">Drag to rotate · Click a person or place</span>
     </div>
   </section>
   <div id="stage"></div>
@@ -246,7 +246,8 @@ main>section p{line-height:1.45;max-width:30em}
     <button id="light" aria-label="Lighting, local time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><span>Local time</span></button>
     <button id="reset" aria-label="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 1.8 6.4"/></svg><span>Reset</span></button>
       </div>
-      <details><summary>Places to visit</summary><div id="places"></div></details>
+      <details name="town-list"><summary>Meet the neighbors</summary><div id="neighbors"></div></details>
+      <details name="town-list"><summary>Places to visit</summary><div id="places"></div></details>
     </div>
     <div id="info" hidden>
       <div id="info-copy" role="status"><strong></strong><span></span></div>
@@ -433,4 +434,4 @@ sendButton.disabled=false;
     <a class="to-top" href="#town" aria-label="Back to the town"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 20V3m-7 7 7-7 7 7"/></svg></a>
   </div>
 </footer>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module" src="town.js?v=21"></script><script>const impactFrame=document.querySelector('.impact iframe');if(impactFrame){let visible=false;const send=()=>impactFrame.contentWindow?.postMessage({type:'cec-impact-visibility',visible},location.origin);new IntersectionObserver(([e])=>{visible=e.isIntersecting;send()}).observe(impactFrame);impactFrame.addEventListener('load',send)}</script></html>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module" src="town.js?v=22"></script><script>const impactFrame=document.querySelector('.impact iframe');if(impactFrame){let visible=false;const send=()=>impactFrame.contentWindow?.postMessage({type:'cec-impact-visibility',visible},location.origin);new IntersectionObserver(([e])=>{visible=e.isIntersecting;send()}).observe(impactFrame);impactFrame.addEventListener('load',send)}</script></html>
