@@ -902,7 +902,7 @@ const birder=person(3,'The pigeon enthusiast','“I’ve been coming to this par
 const commuter=person(4,'The late commuter','“Between work and everything else, attending a city meeting is nearly impossible. Participating from my phone? That I can do.”');
 const selfie=person(5,'The photographer','“Some of my favorite places to photograph don’t exist anymore. I wish I’d known I could have spoken up.”');
 const gardener=person(6,'The gardener','“Getting to City Hall isn’t as easy as it used to be. I’m glad I can still have my say from home, right on my phone.”');
-const artist=person(7,'The illustrator','“I have to book an accessible ride a day ahead. If I hear about a meeting that morning, I can still weigh in from my phone.”');
+const artist=person(7,'The illustrator','“Getting around takes a little more planning for me. Having a voice in my community shouldn’t.”');
 function seatAtHome(o,index,lateral,forward,angle){
   const [x,z,level,yaw]=homes[index];
   const p=new T.Vector3(lateral,0,forward).applyAxisAngle(new T.Vector3(0,1,0),yaw);
