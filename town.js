@@ -83,8 +83,10 @@ function show(hit){
   setPanel(false);
   const {name,description,concept}=hit.userData;
   selectedPlace=concept?hit:null;
-  info.setAttribute('data-view',concept?'place':'neighbor');
-  kind.hidden=story.hidden=actions.hidden=!concept;
+  info.setAttribute('data-view',concept?'place':hit.userData.townStory?'civic':'neighbor');
+  story.hidden=actions.hidden=!concept;
+  kind.hidden=!concept&&!hit.userData.townStory;
+  if(hit.userData.townStory)kind.textContent='Little Town · A fictional story';
   info.querySelector('strong').textContent=name;
   info.querySelector('span').textContent=description||'';
   if(concept){
@@ -951,7 +953,9 @@ const costumes=[
   [0x915336,0x211e26,0x363953,0x2f3245,0xb66b3b,1.065,.98],
   [0x8a4329,0x241921,0xf3dfbb,0x345473,brass,1,.97],
   [0xa86b49,0xd8caca,0x507766,0x513848,0xffc482,.97,1.05],
-  [0xca845a,0x372230,0xe9874d,0x354367,0x982f44,1.01,.98]
+  [0xca845a,0x372230,0xe9874d,0x354367,0x982f44,1.01,.98],
+  [0xb87247,0x452932,0xe39a37,0x28424a,0x186157,1.04,1.05],
+  [0x79402f,0x423140,0x713856,0x4c2c44,0xf3c887,1.01,.98]
 ];
 function portrait(o,skin,hair,accent){
   const {i,head:h}=o;
@@ -1018,6 +1022,28 @@ function portrait(o,skin,hair,accent){
     oval(h,hair,-1,9,1,7.2,4.5,6.4);
     for(const j of [-1,1])oval(h,accent,10.03*j,-.55,0,1.81,3.4,3.52);
     piece(h,smileShape,accent,0,0,0,11.27,13.69,10).rotation.z=.64;
+  }else if(i===8){
+    // Parks department cap with a little embroidered evergreen.
+    oval(h,accent,0,7.43,-.5,10.72,6.23,10.37);
+    oval(h,accent,0,5.7,8.33,10.2,.8,6.71);
+    oval(h,accent,0,13.44,-.5,1.18,.7,1.18);
+    for(let k=0;k<3;k++)oval(h,cream,0,8.2+k*.87,9.84-k*.28,1.74-k*.38,.59,.36);
+    oval(h,hair,0,-6.77,1.1,8.19,4.32,7.69);
+    for(const side of [-1,1]){
+      oval(h,hair,side*8.59,-1.98,1.5,1.46,5.82,3.7);
+      oval(h,hair,side*7.55,-5.58,3.17,1.61,3.36,2.67).rotation.z=side*-.42;
+    }
+  }else if(i===9){
+    // Side-swept waves, silver at the temples and pearl earrings.
+    oval(h,hair,0,-1.04,-6,10.42,11.46,6.35);
+    for(const side of [-1,1]){
+      oval(h,hair,side*9.04,1.88,-2.38,2.66,8.89,6.67);
+      oval(h,0xbba7a4,side*9.25,2.73,3.54,1.13,3.76,1.47).rotation.z=side*.18;
+      oval(h,cream,side*9.96,-4.17,1.99,1.39,1.39,1.39);
+    }
+    oval(h,hair,-2.76,8.21,4.64,8.08,4.12,5.32).rotation.z=.35;
+    oval(h,hair,6.34,6.51,3.84,4.95,3.47,5.02).rotation.z=-.61;
+    oval(h,0x94808a,-4.14,7.86,8.34,5.36,.58,.76).rotation.z=.41;
   }else{
     // Twisted bun and gold cuffs echo the Marketplace photographer.
     oval(h,hair,-1,12.25,-3,7.95,6.6,7.75);
@@ -1052,6 +1078,28 @@ function person(i,name,description){
     for(const side of [-1,1])tile(chest,accent,side*5,7,4.95,3.5,.71,.63).rotation.z=side*.43;
     if(i===3||i===6)for(let n=0;n<3;n++)oval(chest,brass,0,n*5+5,6.76,.7,.7,.5);
   }
+  if(i===8){
+    tube(chest,accent,0,21.72,0,5.16,2.78,4.69);
+    tile(chest,accent,0,10.63,6.17,3.82,21.88,1.09);
+    for(const side of [-1,1]){
+      tile(chest,cream,side*4.8,11.08,5.42,1.61,19.2,1.2).rotation.z=-side*.065;
+      tile(chest,cream,side*5.36,5.02,5.4,5.77,1.47,1.38).rotation.y=side*.56;
+    }
+    tile(chest,0x283843,3.98,13,6.38,5.15,6.49,.8);
+    tile(chest,cream,3.98,12.63,6.86,4.22,4.73,.32);
+    oval(chest,accent,3.98,13.28,7.13,1.21,1.21,.23);
+    tile(chest,accent,3.98,11.02,7.09,2.95,.46,.2);
+  }
+  if(i===9){
+    tube(chest,cream,0,22,0,5.24,2.31,4.62);
+    tile(chest,cream,0,17.99,6.23,5.9,7.65,.89);
+    for(const side of [-1,1]){
+      tile(chest,0x954d68,side*3.09,15.23,6.33,3,13.52,1.14).rotation.z=-side*.39;
+    }
+    for(const y of [4,8])oval(chest,brass,0,y,6.18,.92,.92,.64);
+    for(let k=0;k<5;k++)oval(chest,accent,5.58+1.1*Math.cos(k*1.257),16.54+1.1*Math.sin(k*1.257),6.73,.81,.81,.55);
+    oval(chest,cream,5.58,16.54,7.23,.75,.75,.55);
+  }
   if(i===2||i===5)tube(chest,i===2?accent:pants,0,1.29,0,9.04,3.64,6.67);
   if(i===4){
     tile(chest,cream,0,17,6.36,4.5,8,1);
@@ -1063,7 +1111,7 @@ function person(i,name,description){
   }
   for(const side of [-1,1]){
     const arm=joint(chest,side*8.45,17.63),elbow=joint(arm,0,-10.47);
-    const sleeve=i===3?cream:coat;
+    const sleeve=i===3?cream:i===8?accent:coat;
     oval(arm,sleeve,0,-.65,0,3.23,3.66,3.48);
     oval(arm,sleeve,0,-4.58,0,3.32,8.16,3.54);
     oval(elbow,sleeve,0,-3.2,0,3.08,6.18,3.09);
@@ -1079,8 +1127,8 @@ function person(i,name,description){
     oval(knee,pants,0,0,0,r,3.54,3.96);
     tube(knee,pants,0,-5.1,0,r-.22,10.3,3.46);
     tube(knee,cream,0,-10.87,0,2.75,2.39,2.99);
-    oval(foot,i===4?accent:i===3?0x5b3540:cream,0,-.13,1.85,3.28,2.81,5.68);
-    oval(foot,i===4?ink:0xe4cab2,0,-1.89,1.85,3.32,1.16,5.73);
+    oval(foot,i===8?0x78412b:i===9?0x392333:i===4?accent:i===3?0x5b3540:cream,0,-.13,1.85,3.28,2.81,5.68);
+    oval(foot,i===4||i>=8?ink:0xe4cab2,0,-1.89,1.85,3.32,1.16,5.73);
   }
   return o;
 }
@@ -1095,6 +1143,24 @@ birder.hit.scale.set(1.16,.76,.62);
 birder.hit.position.y=.27;
 birder.view=-.61;
 const artist=person(7,'The illustrator','“Getting around takes a little more planning for me. Having a voice in my community shouldn’t.”');
+const planner=person(8,'The parks planner','“Parents told us through the Civic App, ‘We need shade where we can still see the kids.’ That changed where I put the benches.”');
+const mayor=person(9,'The mayor','“Through the Civic App, I heard from hospital staff who missed the last bus by ten minutes. We moved it a little later so they could get home.”');
+for(const official of [planner,mayor]){
+  official.hit.userData.townStory=true;
+  official.hit.scale.set(.51,.83,.46);
+  official.hit.position.y=.39;
+}
+planner.view=-.21;
+mayor.view=-.18;
+// Rolled park plan, held in the left hand.
+const plan=joint(planner.elbows[0],0,-10,0);
+plan.rotation.set(.24,.05,1.41);
+tube(plan,0xc0e3dd,0,0,0,1.96,18,1.96);
+for(const y of [-8.95,8.95]){
+  tube(plan,cream,0,y,0,1.98,.64,1.98);
+  tube(plan,0x588783,0,y*1.045,0,1.29,.3,1.29);
+}
+tube(plan,0xb17845,0,4,0,2.04,1.73,2.04);
 function seatAtHome(o,index,lateral,forward,angle){
   const [x,z,level,yaw]=homes[index];
   const p=new T.Vector3(lateral,0,forward).applyAxisAngle(new T.Vector3(0,1,0),yaw);
@@ -1321,6 +1387,19 @@ function updateResidents(t){
   phone.rotation.set(1.95,-.38,.06);
   selfie.arms[0].rotation.z=-.32;
   selfie.elbows[0].rotation.x=-.97;
+  pose(planner,-1.94,-3.52,-.08,s,0,0,0);
+  planner.g.position.y=.12;
+  planner.arms[0].rotation.x=-.29;
+  planner.elbows[0].rotation.x=-1.19;
+  planner.head.rotation.y=.32*Math.sin(.9*s);
+  // Third tread of the six Town Hall steps, left of the main doors.
+  const hall=shops[3],rise=hall[3]/Math.round(hall[3]/.162);
+  pose(mayor,hall[1]-.39,hall[2]+1.225+2.5*.181,.11,s,0,0,0);
+  mayor.g.position.y=hall[3]-2*rise;
+  mayor.head.rotation.y=-.12+.26*Math.sin(s*.94);
+  mayor.arms[0].rotation.x=-.12;
+  mayor.elbows[0].rotation.set(-.56,0,0);
+  mayor.arms[1].rotation.z=.23+.05*Math.sin(s*2);
   const progress=visit&&!visit.leaving?T.MathUtils.clamp((clock-visit.began-650)/3500,0,1):0;
   flock(s,visit?.who===birder?progress:0);
   atHome(gardener,s,visit?.who===gardener?progress:0);
@@ -1395,6 +1474,18 @@ function shiftFrame(v,u){
 function oldFrame(){
   return camera.view?.enabled?{oldX:camera.view.offsetX,oldY:camera.view.offsetY}:{oldX:0,oldY:0};
 }
+// Keep the speaker above the dialogue, even at larger text sizes.
+function civicView(who){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  const card=info.getBoundingClientRect(),bounds=stage.getBoundingClientRect();
+  const side=w>=920||(w>=670&&innerHeight<=520);
+  const top=innerHeight<=760?86:224;
+  const bottom=side?h-70:card.top-bounds.top-14;
+  const room=Math.max(148,bottom-top);
+  const radius=Math.max(2.24,1.03*h/(2*room*Math.tan(camera.fov*Math.PI/360)));
+  return {offset:new T.Vector3().setFromSphericalCoords(radius,1.36,who.view),
+    shiftX:side&&w<920?(w-card.left+bounds.left)/2:0,shiftY:(h-top-bottom)/2};
+}
 function beginVisit(hit){
   const who=subjects.get(hit);
   glide=0;
@@ -1403,6 +1494,11 @@ function beginVisit(hit){
   const home=visit?.home||{position:start.clone(),target:look.clone()};
   if(hit.userData.concept){
     visit={place:hit,home,start,look,began:clock,leaving:false,...oldFrame(),...placeView(hit)};
+    controls.autoRotate=false;
+    return;
+  }
+  if(hit.userData.townStory){
+    visit={who,home,start,look,began:clock,leaving:false,...oldFrame(),...civicView(who)};
     controls.autoRotate=false;
     return;
   }
@@ -1462,7 +1558,7 @@ function frameVisit(){
   }
   const focus=v.who.g.position.clone();
   if(v.who===owner)focus.set(-2.18,0,.43);
-  focus.y=v.who.indoor?focus.y+.35:.37;
+  focus.y=v.who.hit.userData.townStory?focus.y+.384:v.who.indoor?focus.y+.35:.37;
   if(v.who===birder)focus.set(3.60,.27,-1.77);
   moveCamera(v,focus,v.offset,u);
 }
@@ -1514,6 +1610,21 @@ function react(s,u){
     o.g.rotation.y+=Math.PI*ease(u*5)*ease((.5-u)*5);
     o.chest.rotation.x=T.MathUtils.lerp(o.chest.rotation.x,.32,weight);
     o.arms[1].rotation.z+=weight*(1.96+.47*Math.sin(phase*5));
+  }else if(o===planner){
+    // Look across the plaza and point toward the shade trees.
+    o.head.rotation.y+=weight*(.57-o.head.rotation.y);
+    o.head.rotation.x-=.17*weight;
+    o.chest.rotation.y+=.17*weight;
+    o.arms[1].rotation.z+=weight*(1.32+.10*Math.sin(phase*2));
+    o.arms[1].rotation.x-=.35*weight;
+    o.elbows[1].rotation.x-=.32*weight;
+  }else if(o===mayor){
+    // A small nod, then a wave from the steps.
+    o.head.rotation.x+=.23*weight*Math.sin(phase*2);
+    o.head.rotation.y+=weight*(-.28-o.head.rotation.y);
+    o.arms[0].rotation.z-=weight*1.62;
+    o.elbows[0].rotation.z=-weight*(.91+.37*Math.sin(phase*4));
+    o.elbows[0].rotation.x+=weight*.42;
   }else if(o===selfie){
     o.chest.rotation.z=.25*weight*Math.sin(phase*2);
     o.arms[0].rotation.z-=weight*(2.2+.44*Math.sin(phase*4));
@@ -1540,6 +1651,9 @@ document.querySelector('#light').onclick=e=>{mode=(mode+1)%3;const label=['Local
 e.currentTarget.querySelector('span').textContent=label;
 e.currentTarget.setAttribute('aria-label','Lighting, '+label.toLowerCase());
 lighting()};document.querySelector('#reset').onclick=()=>{interruptVisit();holdCamera();setPanel(false);settings.focus({preventScroll:true});openingView();controls.update()};new ResizeObserver(()=>{setResolution();renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();
+  if(visit?.who?.hit.userData.townStory&&!visit.leaving){
+    Object.assign(visit,civicView(visit.who),{framed:false});
+  }
   if(visit?.place&&!visit.leaving){
     Object.assign(visit,placeView(visit.place),{framed:false});
   }

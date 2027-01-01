@@ -108,6 +108,7 @@ main>section p{line-height:1.45;max-width:30em}
 #info{display:flex;align-items:center;padding-left:17px;gap:10px;font:14px/1.45 Arial,sans-serif;width:min(365px,100%)}
 #info strong{display:block;font:21px/1.4 Georgia,serif}
 #info-copy{padding:6px 0}
+#info[data-view="civic"] #place-kind{color:#684b62;letter-spacing:.12em;margin:0 0 3px}
 #info-copy strong{margin-bottom:4px}
 #info-copy span{display:block;text-wrap:pretty}
 #info{max-height:calc(100svh - 104px);overflow:auto}
@@ -263,6 +264,10 @@ main>section p{line-height:1.45;max-width:30em}
 #place-actions a{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffdec299}
 #next-place{background:transparent;border:none;gap:6px;padding:5px 6px;margin-right:-6px;cursor:pointer}
 #next-place span{font-size:20px}
+@media(max-height:760px){
+  #town:has(#info[data-view="civic"]:not([hidden]))>section{visibility:hidden}
+  #town:has(#info[data-view="civic"]:not([hidden])):before{background:linear-gradient(#faf7f3,transparent 90px)}
+}
 #town:has(#info[data-view="place"]:not([hidden]))>section{visibility:hidden}
 #town:has(#info[data-view="place"]:not([hidden])):before{background:linear-gradient(#faf7f3,#faf7f3ec 46px,transparent 105px)}
 @media(max-width:370px),(max-height:705px){
@@ -500,4 +505,4 @@ sendButton.disabled=false;
     <a class="to-top" href="#town" aria-label="Back to the town"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 20V3m-7 7 7-7 7 7"/></svg></a>
   </div>
 </footer>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module" src="town.js?v=32"></script><script>const impactFrame=document.querySelector('.impact iframe');if(impactFrame){let visible=false;const send=()=>impactFrame.contentWindow?.postMessage({type:'cec-impact-visibility',visible},location.origin);new IntersectionObserver(([e])=>{visible=e.isIntersecting;send()}).observe(impactFrame);impactFrame.addEventListener('load',send)}</script></html>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module" src="town.js?v=33"></script><script>const impactFrame=document.querySelector('.impact iframe');if(impactFrame){let visible=false;const send=()=>impactFrame.contentWindow?.postMessage({type:'cec-impact-visibility',visible},location.origin);new IntersectionObserver(([e])=>{visible=e.isIntersecting;send()}).observe(impactFrame);impactFrame.addEventListener('load',send)}</script></html>
