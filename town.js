@@ -39,35 +39,65 @@ const panel=document.querySelector('#town-panel');
 const settings=document.querySelector('#town-settings');
 const dismiss=document.querySelector('#dismiss-info');
 function setPanel(open){
-  if(open){info.hidden=true;finishVisit()}
+  if(open){hideInfo();finishVisit()}
   panel.hidden=!open;
   settings.setAttribute('aria-expanded',String(open));
   if(!open)for(const list of panel.querySelectorAll('details'))list.open=false;
 }
 settings.onclick=()=>setPanel(panel.hidden);
-dismiss.onclick=()=>{finishVisit();info.hidden=true;settings.focus({preventScroll:true})};
+dismiss.onclick=()=>{finishVisit();hideInfo();settings.focus({preventScroll:true})};
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&(!panel.hidden||!info.hidden||visit)){
     finishVisit();
     setPanel(false);
-    info.hidden=true;
+    hideInfo();
     settings.focus({preventScroll:true});
   }
 });
 function closeOutside(event){
   if(!event.target.closest('.town-nav')||event.target.closest('.scroll-cue')){
     if(!panel.hidden)setPanel(false);
-    info.hidden=true;
+    hideInfo();
   }
 }
 document.addEventListener('pointerdown',closeOutside,true);
 document.addEventListener('focusin',closeOutside);
+const kind=document.querySelector('#place-kind'),story=document.querySelector('#place-story');
+const actions=document.querySelector('#place-actions'),inquiry=document.querySelector('#place-inquiry');
+const nextPlace=document.querySelector('#next-place');
+let selectedPlace=null;
+function hideInfo(){
+  info.hidden=true;
+  if(selectedPlace)finishVisit();
+  selectedPlace=null;
+}
+nextPlace.onclick=()=>{
+  if(!selectedPlace)return;
+  const index=placeTargets.indexOf(selectedPlace);
+  show(placeTargets[(index+1)%placeTargets.length]);
+  nextPlace.focus({preventScroll:true});
+};
+inquiry.addEventListener('click',()=>hideInfo());
 function show(hit){
   const fromMenu=panel.contains(document.activeElement);
   setPanel(false);
+  const {name,description,concept}=hit.userData;
+  selectedPlace=concept?hit:null;
+  info.setAttribute('data-view',concept?'place':'neighbor');
+  kind.hidden=story.hidden=actions.hidden=!concept;
+  info.querySelector('strong').textContent=name;
+  info.querySelector('span').textContent=description||'';
+  if(concept){
+    const data=placeStories[name];
+    kind.textContent=data.civic?'Partnership preview':'Marketplace preview';
+    document.querySelector('#place-partner').textContent=data.partner;
+    document.querySelector('#place-benefit').textContent=data.benefit;
+    document.querySelector('#place-community').textContent=data.community;
+    inquiry.textContent=data.civic?'Partner with CEC':'Propose a perk';
+    inquiry.setAttribute('data-interest',data.civic?'Public institution':'Local business partnership');
+  }
   info.hidden=false;
-  info.querySelector('strong').textContent=hit.userData.name;
-  info.querySelector('span').textContent=hit.userData.description+(hit.userData.concept?' (Example only.)':'');
+  info.scrollTop=0;
   beginVisit(hit);
   if(fromMenu)dismiss.focus({preventScroll:true});
 }
@@ -75,7 +105,9 @@ function pick(x,y,touch){
   const rect=canvas.getBoundingClientRect();
   const ray=new T.Raycaster();
   ray.setFromCamera(new T.Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2),camera);
-  const hit=nearestNeighbor(x,y,rect,touch?20:9)??ray.intersectObjects(targets,false)[0]?.object;
+  const direct=ray.intersectObjects(targets,false)[0]?.object;
+  // Give the sign and door priority over an adjacent resident’s tap padding.
+  const hit=nearestNeighbor(x,y,rect,direct?.userData.concept?(touch?9:4):(touch?20:9))??direct;
   if(!hit)return;
   show(hit);
 
@@ -188,14 +220,53 @@ const mat=(c,r=.65,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalne
 function mesh(parent,geo,m,x,y,z){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}function box(p,x,y,z,w,h,d,m){return mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z)}function cyl(p,x,y,z,r,h,m){return mesh(p,new T.CylinderGeometry(r,r,h,48),m,x,y,z)}
 // Signed yaw turns the outer shopfronts toward the square.
 const shops=[
-  ['Café',-8.91,-1.93,0,'Free coffee with purchase.',.57],
-  ['Bookshop',-6.34,-4.96,.34,'Admission to a special author event.',.31],
-  ['Library',-3.42,-6.63,.67,'Discover public resources.',.14],
-  ['Town Hall',0,-7.24,1.02,'Discover public meetings.',0],
-  ['Gallery',3.42,-6.63,.67,'Complimentary guided tour.',-.14],
-  ['Theatre',6.34,-4.96,.34,'Free popcorn with a ticket.',-.31],
-  ['Studio',8.91,-1.93,0,'Complimentary introductory yoga class.',-.57]
+  ['Café',-8.91,-1.93,0,.57],
+  ['Bookshop',-6.34,-4.96,.34,.31],
+  ['Library',-3.42,-6.63,.67,.14],
+  ['Town Hall',0,-7.24,1.02,0],
+  ['Gallery',3.42,-6.63,.67,-.14],
+  ['Theatre',6.34,-4.96,.34,-.31],
+  ['Studio',8.91,-1.93,0,-.57]
 ];
+// These are illustrations of possible partnerships, never live offers.
+const placeStories={
+  'Café':{
+    partner:'For the café',
+    benefit:'A breakfast perk in the Civic App could bring new regulars through the door on quiet mornings.',
+    community:'After weighing in on a local issue, you could trade Civic Points for a free coffee with breakfast.'
+  },
+  'Bookshop':{
+    partner:'For the bookshop',
+    benefit:'Listing an author night in the Civic App could draw readers who’ve never visited the shop.',
+    community:'Use Civic Points for a seat at a local author’s reading and stay for the Q&A.'
+  },
+  'Library':{
+    civic:true,partner:'For the library',
+    benefit:'The Civic App could help librarians reach families who rarely visit the branch.',
+    community:'A parent could find a free homework club, check the hours and plan a first visit with their child.'
+  },
+  'Town Hall':{
+    civic:true,partner:'For Town Hall',
+    benefit:'Sharing an upcoming park proposal in the Civic App could help the city hear from more families.',
+    community:'Residents could read the proposal at home and follow a link to the city’s official comment page.'
+  },
+  'Gallery':{
+    partner:'For the gallery',
+    benefit:'A guided tour in the Civic App could introduce local artists to a new audience.',
+    community:'Trade Civic Points for a free tour and hear the stories behind the art.'
+  },
+  'Theatre':{
+    partner:'For the theatre',
+    benefit:'A matinee perk in the Civic App could help the theatre fill empty seats on quiet afternoons.',
+    community:'With a movie ticket, you could use Civic Points for free popcorn and spend less on family movie night.'
+  },
+  'Studio':{
+    partner:'For the studio',
+    benefit:'An introductory class in the Civic App could help instructors meet potential new members.',
+    community:'Use Civic Points to try a free beginner yoga class before committing to a membership.'
+  }
+};
+const placeTargets=[];
 const homes=[
   [-5.39,.45,.08,.42],[5.39,.45,.08,-.42],
   [-9.99,-5.98,.78,.45],[9.99,-5.98,.78,-.45],
@@ -637,8 +708,8 @@ function architecture(){
         break;
     }
   }
-  function building(px,pz,base,width,depth,height,i,name,description){
-    turn=name?shops[i][5]:homes[i][3];
+  function building(px,pz,base,width,depth,height,i,name){
+    turn=name?shops[i][4]:homes[i][3];
     x=px;y=base;z=pz;w=width;d=depth;h=height;
     homeIsMirrored=!name&&i%4>=2;
     tint=rgb(palette[name?i:(i*3+1)%7]);
@@ -688,13 +759,14 @@ function architecture(){
     storefront(i);
     const hit=box(scene,x,y+h/2,z,w,h,d,new T.MeshBasicMaterial({visible:false}));
     hit.rotation.y=turn;
-    hit.userData={name,description,concept:true};
+    hit.userData={name,concept:true};
+    placeTargets.push(hit);
     targets.push(hit);
     const btn=document.createElement('button');
     btn.textContent=name;btn.onclick=()=>show(hit);
     document.querySelector('#places').append(btn);
   }
-  shops.forEach(([name,x,z,b,description],i)=>building(x,z,b,i===3?3:2.3,2,1.8,i,name,description));
+  shops.forEach(([name,x,z,b],i)=>building(x,z,b,i===3?3:2.3,2,1.8,i,name));
   homes.forEach(([x,z,b],i)=>building(x,z,b,i<2?2.12:1.86,1.65,1.45,i));
   // Keep the pavement, carved stone and moving water in the existing
   // opaque draw call. Only the water's time uniform changes each frame.
@@ -1291,21 +1363,51 @@ function nearestNeighbor(x,y,rect,margin){
 }
 let visit=null,clock=0;
 const ease=x=>T.MathUtils.smoothstep(x,0,1);
+// Frame the selected facade in the space beside or above the card.
+function placeView(hit){
+  const w=stage.clientWidth,h=stage.clientHeight;
+  const card=info.getBoundingClientRect(),bounds=stage.getBoundingClientRect();
+  const beside=w>=900||(w>=655&&h<590);
+  const width=beside?Math.max(245,card.left-bounds.left-14):w;
+  const height=beside?h-154:Math.max(142,card.top-bounds.top-82);
+  const shiftX=(w-width)/2,shiftY=beside?0:(h-height)/2-62;
+  const frame=Math.max((hit.geometry.parameters.width+.98)/width,2.95/height);
+  const radius=1.01+frame*h/(2*Math.tan(camera.fov*Math.PI/360));
+  const offset=new T.Vector3().setFromSphericalCoords(radius,1.34,hit.rotation.y);
+  return {offset,shiftX,shiftY};
+}
+function shiftFrame(v,u){
+  const x=T.MathUtils.lerp(v.oldX,v.leaving?0:v.shiftX,u);
+  const y=T.MathUtils.lerp(v.oldY,v.leaving?0:v.shiftY,u);
+  if(x||y){
+    const w=stage.clientWidth,h=stage.clientHeight;
+    camera.setViewOffset(w,h,x,y,w,h);
+  }else if(camera.view?.enabled)camera.clearViewOffset();
+}
+function oldFrame(){
+  return camera.view?.enabled?{oldX:camera.view.offsetX,oldY:camera.view.offsetY}:{oldX:0,oldY:0};
+}
 function beginVisit(hit){
   const who=subjects.get(hit);
   glide=0;
-  if(!who||paused){finishVisit();return}
+  if(paused||(!who&&!hit.userData.concept)){finishVisit();return}
   const start=camera.position.clone(),look=controls.target.clone();
   const home=visit?.home||{position:start.clone(),target:look.clone()};
+  if(hit.userData.concept){
+    visit={place:hit,home,start,look,began:clock,leaving:false,...oldFrame(),...placeView(hit)};
+    controls.autoRotate=false;
+    return;
+  }
   // Each angle faces the open plaza, clear of the nearby trees.
   const angles=[1.25,.86,-1.15,-.8,-.24,-.32];
   const radius=who.indoor?1.81:who===birder?2.55:Math.min(Math.max(4,start.distanceTo(look)),who===owner?7.1:4.15);
   const offset=new T.Vector3().setFromSphericalCoords(radius,who.indoor?1.38:who===birder?1.31:who===owner ? .82 : 1.09,who.view??angles[who.i]);
-  visit={who,home,start,look,offset,began:clock,leaving:false};
+  visit={who,home,start,look,offset,began:clock,leaving:false,...oldFrame(),shiftX:0,shiftY:0};
   controls.autoRotate=false;
 }
 function finishVisit(){
   if(!visit||visit.leaving)return;
+  Object.assign(visit,oldFrame());
   visit.leaving=true;
   visit.depart=clock;
   visit.start.copy(camera.position);
@@ -1313,8 +1415,10 @@ function finishVisit(){
 }
 function interruptVisit(){
   if(!visit)return;
+  if(camera.view?.enabled)camera.clearViewOffset();
+  if(visit.place)holdCamera();
   visit=null;
-  controls.autoRotate=!paused&&!fingers.size;
+  controls.autoRotate=!paused&&!fingers.size&&clock>holdUntil;
 }
 // Interpolate around the plaza. A straight line between opposite views
 // would pass through the subject if the visitor had rotated the town.
@@ -1331,14 +1435,23 @@ function moveCamera(v,look,offset,u){
 function frameVisit(){
   if(!visit)return;
   const v=visit;
-  if(clock-v.began>=4300)finishVisit();
+  if(!v.place&&clock-v.began>=4300)finishVisit();
   if(v.leaving){
     const u=ease((clock-v.depart)/840);
+    shiftFrame(v,u);
     moveCamera(v,v.home.target,v.home.position.clone().sub(v.home.target),u);
     if(u===1)interruptVisit();
     return;
   }
   const u=ease((clock-v.began)/840);
+  if(u<1||!v.framed){
+    shiftFrame(v,u);
+    v.framed=u===1;
+  }
+  if(v.place){
+    moveCamera(v,v.place.position,v.offset,u);
+    return;
+  }
   const focus=v.who.g.position.clone();
   if(v.who===owner)focus.set(-2.18,0,.43);
   focus.y=v.who.indoor?focus.y+.35:.37;
@@ -1347,7 +1460,7 @@ function frameVisit(){
 }
 function react(s,u){
   const weight=ease(u*5)*ease((1-u)*5);
-  if(!weight)return;
+  if(!weight||!visit?.who)return;
   const o=visit.who,phase=2*Math.PI*u;
   if(o===owner){
     // The dog sprints an extra lap and bounds over the front of the path.
@@ -1418,7 +1531,11 @@ updateMotionButton();
 document.querySelector('#light').onclick=e=>{mode=(mode+1)%3;const label=['Local time','Daylight','Night'][mode];
 e.currentTarget.querySelector('span').textContent=label;
 e.currentTarget.setAttribute('aria-label','Lighting, '+label.toLowerCase());
-lighting()};document.querySelector('#reset').onclick=()=>{interruptVisit();holdCamera();setPanel(false);settings.focus({preventScroll:true});openingView();controls.update()};new ResizeObserver(()=>{setResolution();renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix()}).observe(stage);let visible=true,last=0;new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(stage);renderer.setAnimationLoop(t=>{if(!visible||document.hidden||t-last<(fingers.size||glide||visit||controls.state!==-1?14:mobile?33:30))return;const elapsed=Math.min(t-last,120);
+lighting()};document.querySelector('#reset').onclick=()=>{interruptVisit();holdCamera();setPanel(false);settings.focus({preventScroll:true});openingView();controls.update()};new ResizeObserver(()=>{setResolution();renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();
+  if(visit?.place&&!visit.leaving){
+    Object.assign(visit,placeView(visit.place),{framed:false});
+  }
+}).observe(stage);let visible=true,last=0;new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(stage);renderer.setAnimationLoop(t=>{if(!visible||document.hidden||t-last<(fingers.size||glide||(visit&&(!visit.place||visit.leaving||!visit.framed))||controls.state!==-1?14:mobile?33:30))return;const elapsed=Math.min(t-last,120);
   last=t;
   if(!paused){
     clock+=elapsed;
