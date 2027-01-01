@@ -245,7 +245,7 @@ main>section p{line-height:1.45;max-width:30em}
 /* Place details stay in the existing town tray. */
 #dismiss-info{order:1;flex-shrink:0}
 #info[data-view="place"]{
-  display:block;width:min(376px,100%);max-height:min(52svh,430px);
+  display:block;width:min(376px,100%);max-height:min(55svh,460px);
   background:linear-gradient(132deg,#48384cf7,#302839fa);color:#fff9ef;
   border:1px solid #fff1e24d;box-shadow:0 8px 32px #21172f33;
   padding:18px 21px 6px;overscroll-behavior:contain;scrollbar-width:thin;
@@ -256,7 +256,7 @@ main>section p{line-height:1.45;max-width:30em}
 #info[data-view="place"] :focus-visible{outline-color:#f5d7ae}
 #place-kind{display:block;color:#efd3b5;font:10px/1.4 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;margin-right:33px}
 #info[data-view="place"] strong{font:normal 31px/1.08 Georgia,serif;letter-spacing:-.02em;margin:6px 30px 0 0}
-#place-story b{display:block;font:italic 18px/1.2 Georgia,serif;color:#ffdcba;margin:12px 0 3px}
+#place-story b{display:block;font:italic 18px/1.2 Georgia,serif;color:#ffdcba;margin:10px 0 3px}
 #place-story p{font:14px/1.38 Arial,sans-serif;text-wrap:pretty;margin:0;color:#fff9f4}
 #place-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #ffffff33;margin-top:14px}
 #place-actions>*{display:inline-flex;align-items:center;min-height:44px;font:500 14px/1.25 Arial,sans-serif;color:#ffdec2}
@@ -309,8 +309,9 @@ main>section p{line-height:1.45;max-width:30em}
         <small id="place-kind" hidden></small>
         <strong></strong><span></span>
         <div id="place-story" hidden>
+          <div id="place-perk" hidden><b>Sample perk for Civic Points</b><p id="perk-offer"></p></div>
           <b id="place-partner"></b><p id="place-benefit"></p>
-          <b>For neighbors</b><p id="place-community"></p>
+          <b>Your community role</b><p id="place-community"></p>
         </div>
       </div>
       <div id="place-actions" hidden>
@@ -363,7 +364,7 @@ main>section p{line-height:1.45;max-width:30em}
           <span>Local businesses</span>
         </summary>
         <div class="pathway-body">
-          <p>Welcome new customers with a perk they can earn by taking part in civic life. Try a free coffee with breakfast or a spot in a class.</p>
+          <p>Offer a perk that turns first visits into repeat business. Help customers discover local decisions they can shape, from bus routes to park improvements.</p>
           <a href="#contact" data-interest="Local business partnership">Propose a local perk <span aria-hidden="true">↓</span></a>
         </div>
       </details>
@@ -499,4 +500,4 @@ sendButton.disabled=false;
     <a class="to-top" href="#town" aria-label="Back to the town"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 20V3m-7 7 7-7 7 7"/></svg></a>
   </div>
 </footer>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module" src="town.js?v=30"></script><script>const impactFrame=document.querySelector('.impact iframe');if(impactFrame){let visible=false;const send=()=>impactFrame.contentWindow?.postMessage({type:'cec-impact-visibility',visible},location.origin);new IntersectionObserver(([e])=>{visible=e.isIntersecting;send()}).observe(impactFrame);impactFrame.addEventListener('load',send)}</script></html>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module" src="town.js?v=31"></script><script>const impactFrame=document.querySelector('.impact iframe');if(impactFrame){let visible=false;const send=()=>impactFrame.contentWindow?.postMessage({type:'cec-impact-visibility',visible},location.origin);new IntersectionObserver(([e])=>{visible=e.isIntersecting;send()}).observe(impactFrame);impactFrame.addEventListener('load',send)}</script></html>

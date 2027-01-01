@@ -89,7 +89,10 @@ function show(hit){
   info.querySelector('span').textContent=description||'';
   if(concept){
     const data=placeStories[name];
-    kind.textContent=data.civic?'Partnership preview':'Marketplace preview';
+    kind.textContent=data.civic?'Partnership preview':'Civic App · Partner preview';
+    const perk=document.querySelector('#place-perk');
+    perk.hidden=!!data.civic;
+    document.querySelector('#perk-offer').textContent=data.perk||'';
     document.querySelector('#place-partner').textContent=data.partner;
     document.querySelector('#place-benefit').textContent=data.benefit;
     document.querySelector('#place-community').textContent=data.community;
@@ -231,39 +234,44 @@ const shops=[
 // These are illustrations of possible partnerships, never live offers.
 const placeStories={
   'Café':{
-    partner:'For the café',
-    benefit:'A breakfast perk in the Civic App could bring new regulars through the door on quiet mornings.',
-    community:'After weighing in on a local issue, you could trade Civic Points for a free coffee with breakfast.'
+    perk:'Free coffee with a weekday breakfast.',
+    partner:'Growing your café',
+    benefit:'A customer who discovers you in the Civic App could turn a first visit into a weekly breakfast with coworkers.',
+    community:'Your perk rewards civic participation. A link on your menu could invite regulars to weigh in on a redesign of your street.'
   },
   'Bookshop':{
-    partner:'For the bookshop',
-    benefit:'Listing an author night in the Civic App could draw readers who’ve never visited the shop.',
-    community:'Use Civic Points for a seat at a local author’s reading and stay for the Q&A.'
+    perk:'A seat at a local author’s reading.',
+    partner:'Growing your bookshop',
+    benefit:'A Civic App listing could bring new readers to the event. A signed book sale today could lead to a monthly book club order.',
+    community:'Host a discussion about proposed library hours and show readers how to send their comments to the city.'
   },
   'Library':{
-    civic:true,partner:'For the library',
-    benefit:'The Civic App could help librarians reach families who rarely visit the branch.',
-    community:'A parent could find a free homework club, check the hours and plan a first visit with their child.'
+    civic:true,partner:'Reaching more families',
+    benefit:'Sharing your free homework club in the Civic App could reach parents who rarely visit your branch.',
+    community:'Ask parents which hours work for them. Their answers could help you schedule sessions more families can attend.'
   },
   'Town Hall':{
-    civic:true,partner:'For Town Hall',
-    benefit:'Sharing an upcoming park proposal in the Civic App could help the city hear from more families.',
-    community:'Residents could read the proposal at home and follow a link to the city’s official comment page.'
+    civic:true,partner:'Reaching more residents',
+    benefit:'Sharing a park proposal in the Civic App could reach families who can’t attend an evening meeting.',
+    community:'Link to the city’s official comment page so residents can weigh in from home before the plans are final.'
   },
   'Gallery':{
-    partner:'For the gallery',
-    benefit:'A guided tour in the Civic App could introduce local artists to a new audience.',
-    community:'Trade Civic Points for a free tour and hear the stories behind the art.'
+    perk:'A free curator-led tour of a new exhibit.',
+    partner:'Growing your gallery',
+    benefit:'A tour in the Civic App could introduce first-time visitors to an artist whose work they come back to collect.',
+    community:'Invite visitors to help shape a public mural by sharing the city’s design proposals and the deadline for feedback.'
   },
   'Theatre':{
-    partner:'For the theatre',
-    benefit:'A matinee perk in the Civic App could help the theatre fill empty seats on quiet afternoons.',
-    community:'With a movie ticket, you could use Civic Points for free popcorn and spend less on family movie night.'
+    perk:'Free popcorn with a matinee ticket.',
+    partner:'Growing your theatre',
+    benefit:'A Civic App perk could fill quiet screenings. One member who brings friends can turn a single redemption into several ticket sales.',
+    community:'Before the previews, show how to comment on proposed bus routes that could change who can get to the theatre.'
   },
   'Studio':{
-    partner:'For the studio',
-    benefit:'An introductory class in the Civic App could help instructors meet potential new members.',
-    community:'Use Civic Points to try a free beginner yoga class before committing to a membership.'
+    perk:'A free spot in a beginner yoga class.',
+    partner:'Growing your studio',
+    benefit:'Offer open spots through the Civic App. A first class could lead to a membership and referrals from a new regular.',
+    community:'Bring students into the city’s parks discussion by sharing where they can request shade, accessible paths or space for outdoor classes.'
   }
 };
 const placeTargets=[];
