@@ -884,6 +884,7 @@ function updateResidents(t){
   const progress=visit&&!visit.leaving?T.MathUtils.clamp((clock-visit.began-650)/3500,0,1):0;
   flock(s,visit?.who===birder?progress:0);
   react(s,progress);
+  selfie.g.position.y+=.12;
   syncCast();
 }
 // A short visit brings the tiny figures into view. The starting camera is
