@@ -236,42 +236,42 @@ const placeStories={
   'Café':{
     perk:'Free coffee with a weekday breakfast.',
     partner:'Growing your café',
-    benefit:'A customer who discovers you in the Civic App could turn a first visit into a weekly breakfast with coworkers.',
-    community:'Your perk rewards civic participation. A link on your menu could invite regulars to weigh in on a redesign of your street.'
+    benefit:'Someone who finds you through the Civic App might bring coworkers next time and make breakfast at your café a weekly habit.',
+    community:'A cup of coffee can say, “Thanks for speaking up.” Feeling appreciated can make someone want to take part again.'
   },
   'Bookshop':{
-    perk:'A seat at a local author’s reading.',
+    perk:'A free seat at a local author’s reading.',
     partner:'Growing your bookshop',
-    benefit:'A Civic App listing could bring new readers to the event. A signed book sale today could lead to a monthly book club order.',
-    community:'Host a discussion about proposed library hours and show readers how to send their comments to the city.'
+    benefit:'The Civic App can bring new readers to your shop. Someone who buys a signed copy may come back for their next book club pick.',
+    community:'A reader who earns a seat might arrive alone and leave knowing someone from their block. That’s how a neighborhood starts to feel like home.'
   },
   'Library':{
     civic:true,partner:'Reaching more families',
     benefit:'Sharing your free homework club in the Civic App could reach parents who rarely visit your branch.',
-    community:'Ask parents which hours work for them. Their answers could help you schedule sessions more families can attend.'
+    community:'When families find help with homework close to home, the library becomes a place they know they can count on.'
   },
   'Town Hall':{
     civic:true,partner:'Reaching more residents',
     benefit:'Sharing a park proposal in the Civic App could reach families who can’t attend an evening meeting.',
-    community:'Link to the city’s official comment page so residents can weigh in from home before the plans are final.'
+    community:'When people can weigh in from home, more families get a say in the park they’ll share.'
   },
   'Gallery':{
-    perk:'A free curator-led tour of a new exhibit.',
+    perk:'A free spot on a scheduled gallery tour.',
     partner:'Growing your gallery',
-    benefit:'A tour in the Civic App could introduce first-time visitors to an artist whose work they come back to collect.',
-    community:'Invite visitors to help shape a public mural by sharing the city’s design proposals and the deadline for feedback.'
+    benefit:'A tour in the Civic App could introduce first-time visitors to a local artist whose work they come back to buy.',
+    community:'Seeing a familiar street through a local artist’s eyes can give people a fresh sense of pride in the city they help shape.'
   },
   'Theatre':{
     perk:'Free popcorn with a matinee ticket.',
     partner:'Growing your theatre',
-    benefit:'A Civic App perk could fill quiet screenings. One member who brings friends can turn a single redemption into several ticket sales.',
-    community:'Before the previews, show how to comment on proposed bus routes that could change who can get to the theatre.'
+    benefit:'A Civic App perk could fill seats at a quieter screening. A moviegoer who brings friends can turn one perk into several ticket sales.',
+    community:'One person earns the perk. The whole family shares the popcorn and gets to celebrate a small win for taking part in local decisions.'
   },
   'Studio':{
     perk:'A free spot in a beginner yoga class.',
     partner:'Growing your studio',
-    benefit:'Offer open spots through the Civic App. A first class could lead to a membership and referrals from a new regular.',
-    community:'Bring students into the city’s parks discussion by sharing where they can request shade, accessible paths or space for outdoor classes.'
+    benefit:'The Civic App could fill an empty mat in a class you already teach. A first visit can lead to a membership and referrals.',
+    community:'People who make time for their community get time for themselves, too. Feeling cared for in return can help them stay involved.'
   }
 };
 const placeTargets=[];
