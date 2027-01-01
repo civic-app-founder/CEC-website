@@ -715,12 +715,12 @@ function person(i,name,description){
   }
   return o;
 }
-const owner=person(0,'The dog walker','Who’s walking whom?');
-const reader=person(1,'The bookworm','Four books. Two hands. One close call.');
-const dancer=person(2,'The dancer','The fountain doubles as a dance floor.');
-const birder=person(3,'The pigeon enthusiast','The whole flock heard the snack bag open.');
-const commuter=person(4,'The late commuter','Wrong way. Again.');
-const selfie=person(5,'The photographer','Three poses. One profile picture.');
+const owner=person(0,'The dog walker','“We cross four lanes to get to the park. The Civic App could show me where to ask the city for a safer crossing.”');
+const reader=person(1,'The bookworm','“I’d save the library budget summary in the Civic App for book club. We all count on those Saturday hours.”');
+const dancer=person(2,'The dancer','“I learned my first steps by this fountain. Imagine trading my Civic Points for a class at the studio across the plaza.”');
+const birder=person(3,'The pigeon enthusiast','“These pigeons sleep in the sycamores. I’d check the plaza plans in the Civic App so I could speak up for those trees.”');
+const commuter=person(4,'The late commuter','“The last bus leaves before I clock out. I’d use the Civic App’s Transit filter to find proposals for later service.”');
+const selfie=person(5,'The photographer','“I’ve photographed this theater for years. I’d check the Civic App’s Impact map to see how the vote to save it turned out.”');
 const books=joint(reader.chest,0,11,14);
 [0x823950,0xe0a044,0x32647a,0x815789].forEach((c,i)=>{
   const cover=joint(books,0,i*3.61,0);
@@ -889,7 +889,7 @@ function updateResidents(t){
 // A short visit brings the tiny figures into view. The starting camera is
 // retained across consecutive taps so the return trip always goes home.
 const dogHit=box(dog,0,.16,0,.52,.48,.64,new T.MeshBasicMaterial({visible:false}));
-dogHit.userData={name:'The runaway dog',description:'Off the leash. On a victory lap.'};
+dogHit.userData={name:'The runaway dog',description:'“My human could use the Civic App to find a meeting about an off-leash park. I’ll bring the ball.”'};
 targets.push(dogHit);
 const nose=mat(0x37262b);
 for(const side of [-1,1]){
