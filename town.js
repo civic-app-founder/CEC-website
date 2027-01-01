@@ -715,11 +715,11 @@ function person(i,name,description){
   }
   return o;
 }
-const owner=person(0,'The dog walker','“We cross four lanes to get to the park. The Civic App could show me where to ask the city for a safer crossing.”');
-const reader=person(1,'The bookworm','“I’d save the library budget summary in the Civic App for book club. We all count on those Saturday hours.”');
-const dancer=person(2,'The dancer','“I learned my first steps by this fountain. Imagine trading my Civic Points for a class at the studio across the plaza.”');
-const birder=person(3,'The pigeon enthusiast','“These pigeons sleep in the sycamores. I’d check the plaza plans in the Civic App so I could speak up for those trees.”');
-const commuter=person(4,'The late commuter','“The last bus leaves before I clock out. I’d use the Civic App’s Transit filter to find proposals for later service.”');
+const owner=person(0,'The dog walker','“I walk through this park every morning. I’d love to have a say in what the city does with it.”');
+const reader=person(1,'The bookworm','“I enjoy a good read, but even I could use a little help understanding a 200-page bill.”');
+const dancer=person(2,'The dancer','“I’ve been wanting to try that studio across the street. Imagine earning my first class through civic participation.”');
+const birder=person(3,'The pigeon enthusiast','“I’ve been coming to this park for thirty years. I’d like to have a voice in what the next thirty look like.”');
+const commuter=person(4,'The late commuter','“Between work and everything else, attending a city meeting is nearly impossible. Participating from my phone? That I can do.”');
 const selfie=person(5,'The photographer','“I’ve photographed this theater for years. I’d check the Civic App’s Impact map to see how the vote to save it turned out.”');
 const books=joint(reader.chest,0,11,14);
 [0x823950,0xe0a044,0x32647a,0x815789].forEach((c,i)=>{
@@ -889,7 +889,7 @@ function updateResidents(t){
 // A short visit brings the tiny figures into view. The starting camera is
 // retained across consecutive taps so the return trip always goes home.
 const dogHit=box(dog,0,.16,0,.52,.48,.64,new T.MeshBasicMaterial({visible:false}));
-dogHit.userData={name:'The runaway dog',description:'“My human could use the Civic App to find a meeting about an off-leash park. I’ll bring the ball.”'};
+dogHit.userData={name:'The runaway dog',description:'“My human earns Civic Points for participating. I’m still waiting for them to add a pet store.”'};
 targets.push(dogHit);
 const nose=mat(0x37262b);
 for(const side of [-1,1]){
