@@ -1143,8 +1143,8 @@ birder.hit.scale.set(1.16,.76,.62);
 birder.hit.position.y=.27;
 birder.view=-.61;
 const artist=person(7,'The illustrator','“Getting around takes a little more planning for me. Having a voice in my community shouldn’t.”');
-const planner=person(8,'The parks planner','“Parents told us through the Civic App, ‘We need shade where we can still see the kids.’ That changed where I put the benches.”');
-const mayor=person(9,'The mayor','“Through the Civic App, I heard from hospital staff who missed the last bus by ten minutes. We moved it a little later so they could get home.”');
+const planner=person(8,'The parks planner','“We used to hear from the same handful of people at every meeting. Now we’re hearing perspectives we never would have considered.”');
+const mayor=person(9,'The mayor','“I was elected to represent an entire city. The Civic App helps me hear from more than just the people who can make it to City Hall.”');
 for(const official of [planner,mayor]){
   official.hit.userData.townStory=true;
   official.hit.scale.set(.51,.83,.46);
