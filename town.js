@@ -22,8 +22,8 @@ function openingView(){
 }
 openingView();
 controls.enableDamping=true;
-controls.dampingFactor=.19;
-controls.rotateSpeed=1.18;
+controls.dampingFactor=.29;
+controls.rotateSpeed=1.32;
 controls.zoomSpeed=1.23;
 controls.minDistance=1.62;
 controls.maxDistance=55;
@@ -125,6 +125,20 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 // The user's last angle holds for a few seconds after a gesture.
 const upAxis=new T.Vector3(0,1,0);
 let holdUntil=0,glide=0;
+const turnButtons=[['#turn-left',-1],['#turn-right',1]];
+function turnBy(direction){
+  interruptVisit();
+  holdCamera();
+  camera.position.sub(controls.target).applyAxisAngle(upAxis,direction*Math.PI/9).add(controls.target);
+  controls.update();
+}
+for(const [id,dir] of turnButtons)document.querySelector(id).onclick=()=>turnBy(dir);
+canvas.setAttribute('tabindex','0');
+canvas.addEventListener('keydown',e=>{
+  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+  e.preventDefault();
+  turnBy(e.key==='ArrowLeft'?-1:1);
+});
 function holdCamera(){
   holdUntil=clock+4800;
   controls.autoRotate=false;
@@ -163,18 +177,20 @@ function rotateTouch(){
     // Vertical movement belongs to the page. A diagonal start can still
     // become a turn when it straightens, until the browser takes the pan.
     if(!gesture.axis){
-      if(Math.abs(dx)<4||Math.abs(dx)<.74*Math.abs(dy))return;
+      if(Math.abs(dx)<3||Math.abs(dx)<.70*Math.abs(dy))return;
       gesture.axis='rotate';
       tap=null;
       interruptVisit();
     }
-    const gain=4.12/Math.max(300,Math.min(canvas.clientWidth,650));
+    // Short swipes should work even after zooming in. Ease off near a subject.
+    const gain=5.15/Math.max(310,Math.min(canvas.clientWidth,620))*
+      T.MathUtils.clamp(radius/8,.72,1);
     angle-=dx*gain;
-    polar=T.MathUtils.clamp(polar-dy*2.35/canvas.clientHeight,.15,controls.maxPolarAngle);
+    polar=T.MathUtils.clamp(polar-Math.sign(dy)*Math.max(0,Math.abs(dy)-6)*1.60/canvas.clientHeight,.15,controls.maxPolarAngle);
     const dt=a.time-gesture.stamp;
     if(dt>0){
       const rate=T.MathUtils.clamp(-(a.x-gesture.lastX)*gain/Math.max(dt,10),-.003,.003);
-      gesture.rate=dt>100?0:gesture.rate*.52+rate*.48;
+      gesture.rate=dt>140?0:gesture.rate*.38+rate*.62;
     }
     gesture.lastX=a.x;
     gesture.stamp=a.time;
@@ -198,7 +214,7 @@ function onPointer(event){
     }
     return;
   }
-  if(tap?.id===id&&distance(tap,point(event))>7){tap=null;interruptVisit()}
+  if(tap?.id===id&&event.type!=='pointercancel'&&event.type!=='lostpointercapture'&&distance(tap,point(event))>7){tap=null;interruptVisit()}
   if(event.type==='pointermove'){
     if(touch&&fingers.has(id)){
       fingers.set(id,point(event));
@@ -206,9 +222,17 @@ function onPointer(event){
     }
     return;
   }
+  // A fast flick can end between two move events, especially on a busy phone.
+  if(touch&&event.type==='pointerup'&&fingers.size===1&&fingers.has(id)){
+    const end=point(event);
+    if(distance(end,fingers.get(id))>0 && (gesture?.axis||distance(gesture.origin,end)>7)){
+      fingers.set(id,end);
+      rotateTouch();
+    }
+  }
   if(fingers.delete(id)){
     if(!fingers.size&&gesture?.axis==='rotate'&&event.type==='pointerup'&&
-       !paused&&event.timeStamp-gesture.stamp<65)glide=gesture.rate;
+       !paused&&event.timeStamp-gesture.stamp<90)glide=gesture.rate;
     holdUntil=clock+4800;
     startGesture();
   }
@@ -925,13 +949,22 @@ const tile=(p,c,...args)=>piece(p,tileShape,c,...args);
 const tube=(p,c,...args)=>piece(p,tubeShape,c,...args);
 const ring=(p,c,x,y,z,r)=>piece(p,ringShape,c,x,y,z,r,r,r);
 function prepareCast(){
+  // Only the six instanced batches are drawn. The rigs and their invisible
+  // tap volumes are updated by syncCast, independently of the scene graph.
+  for(const {g} of residents)scene.remove(g);
+  for(const bird of birds)scene.remove(bird);
   const finish=mat(0xffffff,.79);
   for(const [shape,list] of batches){
     const batch=new T.InstancedMesh(shape,finish,list.length);
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
     batch.castShadow=batch.receiveShadow=true;
     batch.frustumCulled=false; // the flock and the walkers change bounds
-    list.forEach(({color},i)=>batch.setColorAt(i,color));
+    list.forEach(({node,color},i)=>{
+      // Each mesh piece is fixed relative to its moving joint.
+      node.updateMatrix();
+      node.matrixAutoUpdate=false;
+      batch.setColorAt(i,color);
+    });
     list.batch=batch;
     scene.add(batch);
   }
@@ -1657,20 +1690,24 @@ lighting()};document.querySelector('#reset').onclick=()=>{interruptVisit();holdC
   if(visit?.place&&!visit.leaving){
     Object.assign(visit,placeView(visit.place),{framed:false});
   }
-}).observe(stage);let visible=true,last=0;new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(stage);renderer.setAnimationLoop(t=>{if(!visible||document.hidden||t-last<(fingers.size||glide||(visit&&(!visit.place||visit.leaving||!visit.framed))||controls.state!==-1?14:mobile?33:30))return;const elapsed=Math.min(t-last,120);
+}).observe(stage);let visible=true,last=0,lastPose=-Infinity;new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(stage);renderer.setAnimationLoop(t=>{if(!visible||document.hidden||t-last<(fingers.size||glide||(visit&&(!visit.place||visit.leaving||!visit.framed))||controls.state!==-1?14:mobile?33:30))return;const elapsed=Math.min(t-last,120);
   last=t;
   if(!paused){
     clock+=elapsed;
     // A slow side-to-side drift keeps the arc readable until the user rotates.
     if(!visit&&!fingers.size&&controls.state===-1&&glide){
-      const friction=Math.exp(-elapsed/102);
-      camera.position.sub(controls.target).applyAxisAngle(upAxis,glide*102*(1-friction)).add(controls.target);
+      const friction=Math.exp(-elapsed/78);
+      camera.position.sub(controls.target).applyAxisAngle(upAxis,glide*78*(1-friction)).add(controls.target);
       glide*=friction;
       if(Math.abs(glide)<.000025)glide=0;
     }
     controls.autoRotate=!visit&&!fingers.size&&clock>holdUntil;
     controls.autoRotateSpeed=.104*Math.cos(clock*.00025);
-    updateResidents(clock);
+    // Render camera movement independently of the more expensive character rigs.
+    if(visit||clock-lastPose>=((fingers.size||glide||controls.state!==-1)?48:32)){
+      updateResidents(clock);
+      lastPose=clock;
+    }
     flowTime.value=clock*.001;
     frameVisit();
   }
