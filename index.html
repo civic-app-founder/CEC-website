@@ -55,7 +55,7 @@ main{
 main:before{
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
   background:linear-gradient(#faf7f3 0, #faf7f3ee 42px,transparent 120px),
-    radial-gradient(ellipse 68% 82% at 0 9%,#faf7f3 8%,#faf7f3f5 44%,#faf7f3ce 62%,transparent 86%);
+    radial-gradient(ellipse 54% 59% at 0 8%,#faf7f3 8%,#faf7f3f5 39%,#faf7f3d4 58%,transparent 82%);
 }
 main>section{position:relative;inset:auto;width:min(39vw,585px);align-self:start;background:none;padding:0;text-shadow:0 1px 10px #fff9}
 main>section h1{font-size:clamp(40px,4.5vw,74px);letter-spacing:-.038em;margin:16px 0}
@@ -117,7 +117,7 @@ main>section p{line-height:1.45;max-width:30em}
 #dismiss-info{border:0;background:none}
 @media(max-width:920px){
   main{padding:68px 5% calc(max(18px,env(safe-area-inset-bottom)) + clamp(42px,7svh,72px));grid-template-rows:auto minmax(340px,1fr) auto}
-  main:before{background:linear-gradient(#faf7f3 0,#faf7f3f5 116px,#faf7f3e8 179px,transparent 290px)}
+  main:before{background:linear-gradient(#faf7f3 0,#faf7f3f5 116px,#faf7f3e8 179px,transparent 232px)}
   main>section{width:min(100%,490px)}
   main>section h1{margin:10px 0 12px;font-size:clamp(30px,8.6vw,46px);line-height:1.03}
   main>section p{display:none}
@@ -250,7 +250,7 @@ main>section p{line-height:1.45;max-width:30em}
     <p>Explore a little neighborhood with a big vision.</p>
     <div class="town-hint" id="gesture-hint">
       <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 10h20M7 5l-5 5 5 5m10-10 5 5-5 5"/></svg>
-      <span class="touch-hint">Swipe to rotate · Tap a person or place</span>
+      <span class="touch-hint">Swipe to rotate · Pinch to zoom · Tap to meet</span>
       <span class="mouse-hint">Drag to rotate · Click a person or place</span>
     </div>
   </section>
@@ -454,4 +454,4 @@ sendButton.disabled=false;
     <a class="to-top" href="#town" aria-label="Back to the town"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M11 20V3m-7 7 7-7 7 7"/></svg></a>
   </div>
 </footer>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module" src="town.js?v=28"></script><script>const impactFrame=document.querySelector('.impact iframe');if(impactFrame){let visible=false;const send=()=>impactFrame.contentWindow?.postMessage({type:'cec-impact-visibility',visible},location.origin);new IntersectionObserver(([e])=>{visible=e.isIntersecting;send()}).observe(impactFrame);impactFrame.addEventListener('load',send)}</script></html>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module" src="town.js?v=29"></script><script>const impactFrame=document.querySelector('.impact iframe');if(impactFrame){let visible=false;const send=()=>impactFrame.contentWindow?.postMessage({type:'cec-impact-visibility',visible},location.origin);new IntersectionObserver(([e])=>{visible=e.isIntersecting;send()}).observe(impactFrame);impactFrame.addEventListener('load',send)}</script></html>

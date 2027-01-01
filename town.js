@@ -2,7 +2,15 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const stage=document.querySelector('#stage'), info=document.querySelector('#info');
-const scene=new T.Scene(), camera=new T.PerspectiveCamera(49,1,.1,150), renderer=new T.WebGLRenderer({antialias:true,alpha:true});const mobile=matchMedia('(pointer:coarse)').matches;renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?Math.min(1.65,1340/Math.max(innerWidth,innerHeight)):1.4));renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;stage.prepend(renderer.domElement);
+const scene=new T.Scene(), camera=new T.PerspectiveCamera(49,1,.1,150), renderer=new T.WebGLRenderer({antialias:true,alpha:true});const mobile=matchMedia('(pointer:coarse)').matches;
+// Bound total pixels, not just height. Tall phones get a sharp canvas.
+function setResolution(){
+  const pixels=Math.max(1,stage.clientWidth*stage.clientHeight);
+  const budget=mobile?2150000:3400000;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?2.5:2,Math.sqrt(budget/pixels)));
+}
+setResolution();
+renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;stage.prepend(renderer.domElement);
 const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;pm.dispose();
 const canvas=renderer.domElement;
 const controls=new OrbitControls(camera,canvas);
@@ -14,6 +22,9 @@ function openingView(){
 }
 openingView();
 controls.enableDamping=true;
+controls.dampingFactor=.19;
+controls.rotateSpeed=1.18;
+controls.zoomSpeed=1.23;
 controls.minDistance=1.62;
 controls.maxDistance=55;
 controls.maxPolarAngle=Math.PI*.49;
@@ -72,15 +83,27 @@ function pick(x,y,touch){
 // A tap is valid only if it stayed within slop throughout a single gesture.
 const fingers=new Map();
 let tap=null,gesture=null;
-const point=e=>({x:e.clientX,y:e.clientY});
+const point=e=>({x:e.clientX,y:e.clientY,time:e.timeStamp});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// The user's last angle holds for a few seconds after a gesture.
+const upAxis=new T.Vector3(0,1,0);
+let holdUntil=0,glide=0;
+function holdCamera(){
+  holdUntil=clock+4800;
+  controls.autoRotate=false;
+  glide=0;
+}
+controls.addEventListener('start',()=>{interruptVisit();holdCamera()});
+const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 function startGesture(){
   const [a,b]=fingers.values();
   if(!a){gesture=null;return}
   const offset=camera.position.clone().sub(controls.target);
   gesture={origin:a,angle:Math.atan2(offset.x,offset.z),
     radius:offset.length(),polar:Math.atan2(Math.hypot(offset.x,offset.z),offset.y),
-    span:b?Math.max(1,distance(a,b)):0,axis:null};
+    span:b?Math.max(1,distance(a,b)):0,axis:null,
+    center:b?midpoint(a,b):null,target:controls.target.clone(),
+    lastX:a.x,stamp:a.time,rate:0};
 }
 function rotateTouch(){
   if(!gesture||fingers.size>2)return;
@@ -89,14 +112,35 @@ function rotateTouch(){
   let {angle,radius,polar}=gesture;
   if(b){
     radius=T.MathUtils.clamp(radius*gesture.span/Math.max(1,distance(a,b)),controls.minDistance,controls.maxDistance);
+    // Keep the point under the pinch centered between the two fingers.
+    const mid=midpoint(a,b),rect=canvas.getBoundingClientRect();
+    const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+    const units=2*Math.tan(camera.fov*Math.PI/360)/rect.height;
+    const right=((gesture.center.x-cx)*gesture.radius-(mid.x-cx)*radius)*units;
+    const up=((mid.y-cy)*radius-(gesture.center.y-cy)*gesture.radius)*units;
+    const target=controls.target.copy(gesture.target);
+    target.x=T.MathUtils.clamp(target.x+right*Math.cos(angle)-up*Math.cos(polar)*Math.sin(angle),-12,12);
+    target.z=T.MathUtils.clamp(target.z-right*Math.sin(angle)-up*Math.cos(polar)*Math.cos(angle),-12,4);
+    target.y=T.MathUtils.clamp(target.y+up*Math.sin(polar),.25,3.8);
   }else{
+    // Vertical movement belongs to the page. A diagonal start can still
+    // become a turn when it straightens, until the browser takes the pan.
     if(!gesture.axis){
-      if(Math.hypot(dx,dy)<=7)return;
-      gesture.axis=Math.abs(dx)>Math.abs(dy)?'rotate':'scroll';
+      if(Math.abs(dx)<4||Math.abs(dx)<.74*Math.abs(dy))return;
+      gesture.axis='rotate';
+      tap=null;
+      interruptVisit();
     }
-    if(gesture.axis==='scroll')return;
-    angle-=dx*Math.PI/Math.max(300,canvas.clientWidth);
-    polar=T.MathUtils.clamp(polar-dy*2/canvas.clientHeight,.15,controls.maxPolarAngle);
+    const gain=4.12/Math.max(300,Math.min(canvas.clientWidth,650));
+    angle-=dx*gain;
+    polar=T.MathUtils.clamp(polar-dy*2.35/canvas.clientHeight,.15,controls.maxPolarAngle);
+    const dt=a.time-gesture.stamp;
+    if(dt>0){
+      const rate=T.MathUtils.clamp(-(a.x-gesture.lastX)*gain/Math.max(dt,10),-.003,.003);
+      gesture.rate=dt>100?0:gesture.rate*.52+rate*.48;
+    }
+    gesture.lastX=a.x;
+    gesture.stamp=a.time;
   }
   camera.position.setFromSphericalCoords(radius,polar,angle).add(controls.target);
   controls.update();
@@ -112,7 +156,7 @@ function onPointer(event){
     if(touch){
       canvas.setPointerCapture(id);
       fingers.set(id,point(event));
-      controls.autoRotate=false;
+      holdCamera();
       startGesture();
     }
     return;
@@ -126,8 +170,10 @@ function onPointer(event){
     return;
   }
   if(fingers.delete(id)){
+    if(!fingers.size&&gesture?.axis==='rotate'&&event.type==='pointerup'&&
+       !paused&&event.timeStamp-gesture.stamp<65)glide=gesture.rate;
+    holdUntil=clock+4800;
     startGesture();
-    if(!fingers.size&&!visit)controls.autoRotate=!paused;
   }
   if(tap?.id===id){
     tap=null;
@@ -191,7 +237,7 @@ function signAtlas(){
     ctx.restore();
   });
   const tex=new T.CanvasTexture(page);
-  tex.anisotropy=4;
+  tex.anisotropy=8;
   return tex;
 }
 const signs=signAtlas();
@@ -310,7 +356,7 @@ const houseFragment=`
       float strip=dot(reflect(-eye,n),vec3(.83,.42,-.36))+.036*vPosition.y;
       float silk=exp(-46.*pow(abs(strip+.14),2.));
       float sky=step(40.5,vType);
-      amount=.105+.27*rim+.15*silk+.18*bevel+sky*.31;
+      amount=.057+.235*rim+.132*silk+.18*bevel+sky*.29;
       c=mix(vTint,vec3(.76,.88,1.),.45+.24*sky);
       c*=1.-night*.46;
       if(sky>.5){
@@ -360,11 +406,12 @@ const houseFragment=`
         c=vColor*shade*light*(.79+.21*smoothstep(-.87,0.,p.y))+hue*pow(clamp(p.y+1.,0.,1.),9.)*(.08+.35*night);
       }
     }
-    float haze=smoothstep(8.,48.,length(cameraPosition-vPosition));
-    c=mix(c,mix(vec3(.94,.91,.96),vec3(.22,.21,.33),night),.32*haze);
+    // Retain the pearl whites while separating midtones inside the shops.
+    if(vType>=0. && vType<7.5)c-=c*(1.-clamp(c,0.,1.))*.17*(1.-night);
     gl_FragColor=vec4(clamp(c,0.,1.),amount);
   }`;
 
+const parkBench={x:3.84,z:-1.91,yaw:-1.02};
 function architecture(){
   const palette=[0xffaa53,0xff66c4,0x49deff,0xffbb6c,0xb485ff,0xff6087,0x64ecd8];
   const bedding=[0xa45e72,0x5e8a90,0xb67954,0x806599,0x698c7a,0xc68b8e,0x7675a9];
@@ -684,6 +731,32 @@ function architecture(){
     }
   }
   piazza();
+  // A fixed slatted seat shares the buildings' geometry and draw calls.
+  function bench(){
+    x=parkBench.x;z=parkBench.z;turn=parkBench.yaw;
+    w=1.04;h=.34;d=.28;tint=rgb(0xffbf83);
+    const iron=0x35454b,teak=0xb26c47,honey=0xc38256;
+    shadow(0,.006,0,2.14,.67);
+    for(let j=0;j<4;j++)block(0,.104,.069-.05*j,1.04,.019,.045,j%2?teak:honey);
+    for(let j=0;j<3;j++){
+      block(0,.177+.061*j,-.106-.009*j,1.04,.052,.021,j===1?teak:honey,1,-.14);
+    }
+    for(const side of [-1,1]){
+      const a=side*.428;
+      for(const end of [-1,1]){
+        block(a,.049,end*.077,.03,.099,.026,iron,1,-end*.19);
+        block(a,.008,end*.087,.065,.015,.048,iron);
+        shadow(a,.005,end*.087,.22,.15);
+      }
+      block(a,.084,0,.036,.024,.214,iron);
+      block(a,.196,-.127,.028,.244,.022,iron,1,-.14);
+      disc(a,.151,.063,.012,.083,iron);
+      block(a,.20,-.016,.036,.016,.188,iron);
+      block(a,.212,-.016,.039,.011,.19,teak);
+      for(let j=0;j<3;j++)oval(a,.177+.061*j,-.094-.009*j,.007,.007,.004,brass);
+    }
+  }
+  bench();
   for(const data of [opaque,translucent]){
     const transparent=data===translucent;
     const geometry=new T.BufferGeometry();
@@ -707,8 +780,44 @@ const shape=new T.Shape();[[-11,2],[-14,-1.9],[-13.4,-6.7],[-10.6,-11],[-7.8,-12
 architecture();
 const base=mesh(scene,new T.ExtrudeGeometry(shape,{depth:.35,bevelEnabled:false}),stone,0,-.36,0);base.rotation.x=-Math.PI/2;
 const water=new T.MeshPhysicalMaterial({color:0x78afc4,roughness:.12,metalness:.35,clearcoat:1});for(const side of [-1,1]){const s=new T.Shape();[[2.2,4.5],[9.8,3],[11,.6],[8.5,1.3],[5.5,2.1],[2.2,3]].forEach(([x,z],i)=>i?s.lineTo(x*side,-z):s.moveTo(x*side,-z));s.closePath();const m=mesh(scene,new T.ShapeGeometry(s),water,0,.025,0);m.rotation.x=-Math.PI/2}
-for(const [x,z] of [[-3.66,.39],[3.66,.39],[-2.33,-4.44],[2.33,-4.44],[-10.58,-.43],[10.58,-.43],[-2.33,-8.52],[2.33,-8.52],[-7.87,-7.45],[7.87,-7.45]]){cyl(scene,x,.45,z,.065,.9,wood);for(let j=0;j<5;j++)mesh(scene,new T.IcosahedronGeometry(.35,2),x>0&&j%3===0?pink:leaf,x+Math.cos(j*2.4)*.23,.95+Math.sin(j*2.4)*.2,z+Math.sin(j*2.4)*.23)}
-const landscape=box(scene,0,-.46,0,140,.15,140,mat(0xdedbd4));scene.fog=new T.FogExp2(0xeeebf2,.018);const lawn=mat(0xb9c3ad);for(let i=0;i<26;i++){const a=i*2.39996,rad=14+(i%5)*2.4,x=Math.cos(a)*rad,z=Math.sin(a)*rad;const hill=mesh(scene,new T.SphereGeometry(2.4+(i%3),20,12),lawn,x,-.7,z);hill.scale.y=.18;hill.castShadow=false;cyl(scene,x,.4,z,.075,1.3,wood);mesh(scene,new T.IcosahedronGeometry(.65,2),leaf,x,1.2,z);}
+// Draw the static park in three batches, including the distant hills.
+// This keeps the higher phone resolution from multiplying draw overhead.
+function plantPark(){
+  const landscape=box(scene,0,-.46,0,140,.15,140,mat(0xdedbd4));
+  landscape.castShadow=false;
+  scene.fog=new T.Fog(0xeeebf2,70,112);
+  const trunks=[],crowns=[],hills=[];
+  for(const [x,z] of [[-3.66,.39],[3.66,.39],[-2.33,-4.44],[2.33,-4.44],[-10.58,-.43],[10.58,-.43],[-2.33,-8.52],[2.33,-8.52],[-7.87,-7.45],[7.87,-7.45]]){
+    trunks.push([x,.45,z,.065,.9,.065,wood]);
+    for(let j=0;j<5;j++){
+      crowns.push([x+Math.cos(j*2.4)*.23,.95+Math.sin(j*1.2)*.2,z+Math.sin(j*2.4)*.23,.35,.35,.35,x>0&&j%3===0?pink:leaf]);
+    }
+  }
+  const lawn=mat(0xb9c3ad);
+  for(let i=0;i<26;i++){
+    const a=i*2.39996,rad=14+(i%5)*2.4,x=Math.cos(a)*rad,z=Math.sin(a)*rad,r=2.4+i%3;
+    hills.push([x,-.7,z,r,.18*r,r,lawn]);
+    trunks.push([x,.4,z,.075,1.3,.075,wood]);
+    crowns.push([x,1.2,z,.65,.65,.65,leaf]);
+  }
+  const finish=mat(0xffffff);
+  function plant(parts,geometry,casts){
+    const group=new T.InstancedMesh(geometry,finish,parts.length);
+    const m=new T.Matrix4();
+    parts.forEach(([x,y,z,w,h,d,color],i)=>{
+      group.setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y,z));
+      group.setColorAt(i,color.color);
+    });
+    group.name='Park';
+    group.castShadow=casts;
+    group.receiveShadow=true;
+    scene.add(group);
+  }
+  plant(trunks,new T.CylinderGeometry(1,1,1,24),true);
+  plant(crowns,new T.IcosahedronGeometry(1,2),true);
+  plant(hills,new T.SphereGeometry(1,20,12),false);
+}
+plantPark();
 // Small moving parts share six batches across the entire cast. The rigs
 // stay in local, hundredth-of-a-town-unit coordinates under each hit area.
 const residents=[],batches=new Map(),ink=0x2c202b,cream=0xffefd8,brass=0xe6a443;
@@ -902,6 +1011,9 @@ const birder=person(3,'The pigeon enthusiast','“I’ve been coming to this par
 const commuter=person(4,'The late commuter','“Between work and everything else, attending a city meeting is nearly impossible. Participating from my phone? That I can do.”');
 const selfie=person(5,'The photographer','“Some of my favorite places to photograph don’t exist anymore. I wish I’d known I could have spoken up.”');
 const gardener=person(6,'The gardener','“Getting to City Hall isn’t as easy as it used to be. I’m glad I can still have my say from home, right on my phone.”');
+birder.hit.scale.set(1.16,.76,.62);
+birder.hit.position.y=.27;
+birder.view=-.61;
 const artist=person(7,'The illustrator','“Getting around takes a little more planning for me. Having a voice in my community shouldn’t.”');
 function seatAtHome(o,index,lateral,forward,angle){
   const [x,z,level,yaw]=homes[index];
@@ -1027,7 +1139,7 @@ function flock(s,progress){
     const pace=.5+.5*Math.cos(1.29*t);
     const radius=.58+.15*Math.sin(t*1.29)+flight*(.57+.09*Math.cos(t));
     const hop=Math.max(0,Math.sin(t*2.23)-.91)*.69;
-    p.position.set(3.3+radius*Math.cos(angle),hop*(1-flight)+flight*(.69+.17*Math.sin(t*4)),-1.8+radius*Math.sin(angle));
+    p.position.set(2.91+radius*Math.cos(angle),hop*(1-flight)+flight*(.78+.15*Math.sin(t*4)),-1.39+radius*Math.sin(angle));
     // The plaza pavement sits above the paths. Keep toes on its surface.
     const fromCenter=Math.hypot(p.position.x,p.position.z+2.4);
     p.position.y+=.12*ease((3.24-fromCenter)/.12);
@@ -1099,10 +1211,19 @@ function updateResidents(t){
     arm.rotation.x=.46*Math.cos(beat+k);
     dancer.elbows[k].rotation.x=-.78-.44*Math.sin(beat+k);
   });
-  pose(birder,3.3,-1.8,-.76+.25*Math.sin(s*.84),s,0,0,0,.12);
+  pose(birder,parkBench.x,parkBench.z,parkBench.yaw,s,0,0,0,.12);
+  // Seat the hips and plant both shoes while he tosses crumbs.
+  birder.body.position.y=-.112;
+  birder.chest.rotation.y=.18*Math.sin(s*.84);
+  for(let k=0;k<2;k++){
+    birder.legs[k].rotation.set(-1.57,k?.11:-.11,0,'YXZ');
+    birder.knees[k].rotation.x=1.57;
+    birder.feet[k].rotation.x=0;
+  }
   birder.head.rotation.set(.37,.53*Math.sin(s*1.74),.044*Math.sin(s));
   birder.arms[0].rotation.x=-.57-.26*Math.cos(3*s);
   birder.elbows[0].rotation.x=-.82-.55*Math.sin(3*s);
+  birder.arms[1].rotation.x=-.43;
   birder.elbows[1].rotation.x=-1.22;
   const v=s*.48,speed=Math.abs(Math.cos(v));
   pose(commuter,4.1*Math.sin(v),1.9+.25*Math.cos(v),1.57*Math.tanh(8*Math.cos(v)),s,s*13.75,10.69*speed,8*speed,.22*speed);
@@ -1172,13 +1293,14 @@ let visit=null,clock=0;
 const ease=x=>T.MathUtils.smoothstep(x,0,1);
 function beginVisit(hit){
   const who=subjects.get(hit);
+  glide=0;
   if(!who||paused){finishVisit();return}
   const start=camera.position.clone(),look=controls.target.clone();
   const home=visit?.home||{position:start.clone(),target:look.clone()};
   // Each angle faces the open plaza, clear of the nearby trees.
   const angles=[1.25,.86,-1.15,-.8,-.24,-.32];
-  const radius=who.indoor?1.81:Math.min(Math.max(4,start.distanceTo(look)),who===owner?7.1:4.15);
-  const offset=new T.Vector3().setFromSphericalCoords(radius,who.indoor?1.38:who===owner ? .82 : 1.09,who.view??angles[who.i]);
+  const radius=who.indoor?1.81:who===birder?2.55:Math.min(Math.max(4,start.distanceTo(look)),who===owner?7.1:4.15);
+  const offset=new T.Vector3().setFromSphericalCoords(radius,who.indoor?1.38:who===birder?1.31:who===owner ? .82 : 1.09,who.view??angles[who.i]);
   visit={who,home,start,look,offset,began:clock,leaving:false};
   controls.autoRotate=false;
 }
@@ -1220,6 +1342,7 @@ function frameVisit(){
   const focus=v.who.g.position.clone();
   if(v.who===owner)focus.set(-2.18,0,.43);
   focus.y=v.who.indoor?focus.y+.35:.37;
+  if(v.who===birder)focus.set(3.60,.27,-1.77);
   moveCamera(v,focus,v.offset,u);
 }
 function react(s,u){
@@ -1259,7 +1382,7 @@ function react(s,u){
     o.chest.rotation.x-=.18*weight;
     o.arms[0].rotation.z-=weight*2.56;
     o.arms[1].rotation.z+=weight*2.56;
-    o.g.position.y+=weight*.13*Math.abs(Math.sin(phase*2));
+    o.chest.rotation.y+=weight*.28*Math.sin(phase*2);
   }else if(o===commuter){
     // Double back for a few steps, then dash to catch up.
     const a=s*.48-.68*weight;
@@ -1290,20 +1413,27 @@ function updateMotionButton(){
   glyph.setAttribute('stroke-width',paused?'1.8':'2.6');
   glyph.setAttribute('d',paused?'M7 4 20 12 7 20Z':'M8 5v14M16 5v14');
 }
-pauseButton.onclick=()=>{paused=!paused;if(paused)interruptVisit();controls.autoRotate=!paused&&!fingers.size;updateMotionButton()};
+pauseButton.onclick=()=>{paused=!paused;if(paused){interruptVisit();glide=0}controls.autoRotate=!paused&&!fingers.size;updateMotionButton()};
 updateMotionButton();
 document.querySelector('#light').onclick=e=>{mode=(mode+1)%3;const label=['Local time','Daylight','Night'][mode];
 e.currentTarget.querySelector('span').textContent=label;
 e.currentTarget.setAttribute('aria-label','Lighting, '+label.toLowerCase());
-lighting()};document.querySelector('#reset').onclick=()=>{interruptVisit();setPanel(false);settings.focus({preventScroll:true});openingView();controls.update()};new ResizeObserver(()=>{renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix()}).observe(stage);let visible=true,last=0;new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(stage);renderer.setAnimationLoop(t=>{if(!visible||document.hidden||t-last<(mobile&&!fingers.size?50:30))return;const elapsed=Math.min(t-last,120);
+lighting()};document.querySelector('#reset').onclick=()=>{interruptVisit();holdCamera();setPanel(false);settings.focus({preventScroll:true});openingView();controls.update()};new ResizeObserver(()=>{setResolution();renderer.setSize(stage.clientWidth,stage.clientHeight);camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix()}).observe(stage);let visible=true,last=0;new IntersectionObserver(([e])=>{visible=e.isIntersecting}).observe(stage);renderer.setAnimationLoop(t=>{if(!visible||document.hidden||t-last<(fingers.size||glide||visit||controls.state!==-1?14:mobile?33:30))return;const elapsed=Math.min(t-last,120);
   last=t;
   if(!paused){
     clock+=elapsed;
     // A slow side-to-side drift keeps the arc readable until the user rotates.
-    controls.autoRotateSpeed=.11*Math.cos(clock*.00025);
+    if(!visit&&!fingers.size&&controls.state===-1&&glide){
+      const friction=Math.exp(-elapsed/102);
+      camera.position.sub(controls.target).applyAxisAngle(upAxis,glide*102*(1-friction)).add(controls.target);
+      glide*=friction;
+      if(Math.abs(glide)<.000025)glide=0;
+    }
+    controls.autoRotate=!visit&&!fingers.size&&clock>holdUntil;
+    controls.autoRotateSpeed=.104*Math.cos(clock*.00025);
     updateResidents(clock);
     flowTime.value=clock*.001;
     frameVisit();
   }
-  controls.update();
+  controls.update(elapsed*.001);
   renderer.render(scene,camera)});setInterval(lighting,60000);
