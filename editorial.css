@@ -24,12 +24,7 @@ h3{font-size:clamp(29px,3.2vw,45px);line-height:1.1}
 p{font-size:17px;line-height:1.62}
 .deck{font-size:clamp(23px,2.5vw,35px);line-height:1.29;letter-spacing:-.02em}
 i{font-weight:normal}
-.letterhead{position:relative;padding:clamp(54px,7vw,108px) 0;isolation:isolate}
-.letterhead h1{margin:24px 0 26px;letter-spacing:-.065em}
-.letterhead h1 i{display:block;margin-left:.7em;color:#754557}
-.letterhead .deck{max-width:21em}
-.seal{position:absolute;right:0;top:9%;width:min(46%,490px);max-height:85%;z-index:-1}
-.seal svg,.etch svg{width:100%;height:auto;display:block}
+.etch svg{width:100%;height:auto;display:block}
 .letter,.credits,.story-row,.lead,.directory,.article-info,.feature{display:grid;gap:5%}
 .letter,.credits,.directory,.article-info,.feature{grid-template-columns:31% 1fr;gap:5%;border-top:1px solid var(--line);padding:clamp(42px,6vw,84px) 0}
 .letter aside,.article-info aside{line-height:1.6}
@@ -92,9 +87,6 @@ details .num{font-size:10px;min-width:20px}
 .bar nav{gap:clamp(10px,3vw,22px)}
 .end,.letter,.credits,.lead,.directory,.article-info{display:block}
 .end nav{justify-content:start;gap:20px;margin-top:12px}
-.seal{width:45%;right:-2%;top:12%}
-.letterhead .deck{max-width:85%;font-size:23px}
-.letterhead h1{font-size:clamp(59px,13vw,100px)}
 .letter aside,.credits h2,.directory aside,.article-info aside{margin-bottom:28px}
 .article-info aside .action{display:none}
 .article-info aside i{font-size:21px}
@@ -112,15 +104,58 @@ details .num{font-size:10px;min-width:20px}
 .more a{font-size:14px}
 }
 @media(max-width:550px){
-.letterhead{padding:42px 0 36px}
-.letterhead h1{font-size:16vw;margin:34px 0 38px}
-.seal{width:42%;top:20%;right:-2%}
-.letterhead .deck{max-width:none}
-.letterhead h1 i{margin-left:.35em}
 .masthead h1{font-size:13vw}
 .eyebrow{font-size:10px;letter-spacing:.14em}
 }
 
-@media(min-width:801px){.letterhead{min-height:min(49vw,575px)}}
-@media(max-width:800px){.seal{max-width:300px}.bar{flex-wrap:nowrap}.bar nav{flex-wrap:nowrap}.letterhead .deck{font-size:clamp(20px,3.8vw,25px)}}
-@media(min-width:551px) and (max-width:800px){.letterhead .deck{max-width:55%}}
+@media(max-width:800px){.bar{flex-wrap:nowrap}.bar nav{flex-wrap:nowrap}}
+.portrait{display:grid;grid-template-columns:48% 46%;gap:0 6%;padding:clamp(48px,5vw,84px) 0;align-items:center}
+.portrait-title{align-self:end}
+.portrait-title .eyebrow{max-width:39ch;line-height:1.65}
+.portrait h1{font-size:clamp(74px,10.3vw,145px);line-height:.91;letter-spacing:-.063em;margin:30px 0}
+.portrait i{color:#79465b;display:block;margin-left:.54em}
+.portrait figure{grid-column:2;grid-row:1 / 3}
+.portrait img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 14%;border-radius:48% 48% 8px 8px / 36% 36% 8px 8px;box-shadow:0 16px 36px #38253215}
+.opening{align-self:start}
+.opening p{max-width:22em}
+.opening .action{margin-top:12px;color:#77445b}
+.credits .eyebrow{color:#78465e;margin-bottom:12px}
+.credits h2 i{color:#79465b}
+.credits h3{font-size:clamp(30px,3.1vw,44px)}
+.project-now{border-block:1px solid var(--line);padding:26px 0 30px}
+.project-now h3{margin:10px 0 14px}
+.project-now p{color:var(--quiet);max-width:58ch}
+.project-now a,.directory details a{color:var(--peach);display:inline-block;padding-top:14px}
+.directory details a{display:block;width:fit-content}
+.upcoming{margin:42px 0 12px}
+.upcoming i{color:var(--peach)}
+details p b{color:var(--ink);font-weight:500}
+@media(max-width:800px){
+.portrait{grid-template-columns:46% 48%}
+.portrait h1{font-size:10vw}
+.opening .deck{font-size:21px}
+.portrait-title .eyebrow{font-size:10px;letter-spacing:.13em}
+.portrait img{aspect-ratio:2/3}
+}
+@media(max-width:640px){
+.portrait{display:block;padding:34px 0 22px}
+.portrait h1{font-size:15.3vw;margin:18px 0 24px}
+.portrait i{display:inline;margin-left:0}
+.portrait-title .eyebrow{max-width:none;font-size:clamp(9px,2.4vw,11px);letter-spacing:.1em}
+.portrait img{aspect-ratio:4/5}
+.portrait figure{max-width:410px;margin:auto}
+.opening{margin-top:26px}
+.opening .deck{font-size:clamp(23px,6.55vw,31px)}
+.opening .action{margin-top:4px}
+}
+.credits section{display:grid;grid-template-columns:clamp(92px,10.5vw,138px) minmax(0,1fr);align-items:center;gap:0 28px}
+.credits img{display:block;grid-column:1;grid-row:1/4;width:100%;height:auto;border-radius:50%;align-self:start}
+.credits .eyebrow{align-self:end}
+.credits p{grid-column:2}
+@media(max-width:640px){
+ .credits section{grid-template-columns:clamp(68px,21vw,96px) minmax(0,1fr);column-gap:16px}
+ .credits img{grid-row:1/3;align-self:center}
+ .credits .eyebrow{font-size:9px;letter-spacing:.1em;margin-bottom:5px}
+ .credits h3{font-size:clamp(23px,6.7vw,32px);align-self:start;margin:0}
+ .credits p{grid-column:1/-1;margin-top:16px;font-size:16px}
+}
